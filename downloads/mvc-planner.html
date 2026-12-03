@@ -1,0 +1,2079 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MVC Planning</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=DM+Serif+Display&display=swap">
+
+<style>
+:root {
+  --bg:         #f4f6f4;
+  --bg-card:    #ffffff;
+  --bg-row:     #f9faf9;
+  --bg-row-alt: #ffffff;
+  --bg-input:   #f0f3f0;
+  --border:     #d4dbd4;
+  --border-lt:  #e8ede8;
+  --fg:         #1a2219;
+  --fg-sub:     #4a5e4a;
+  --fg-muted:   #7a917a;
+  --accent:     #2d6a4f;
+  --accent-lt:  #d8ede4;
+  --accent-dk:  #1b4733;
+  --amber:      #92600a;
+  --amber-lt:   #fef0d6;
+  --good:       #1a6b35;
+  --good-lt:    #e3f5e9;
+  --warn:       #9a5700;
+  --warn-lt:    #fff4e0;
+  --danger:     #b91c1c;
+  --danger-lt:  #fee2e2;
+  --pts-bank:   #6b7a6b;
+  --pts-xtra:   #8a6b00;
+  --pts-rentin: #2a7a8a;
+  --pts-borrow: #c0612a;
+  --shadow-sm:  0 1px 3px rgba(0,0,0,.07);
+  --shadow-md:  0 3px 10px rgba(0,0,0,.09);
+  --r:          8px;
+  color-scheme: light;
+}
+
+/* Property palette — first 8 slots */
+:root {
+  --prop-0: #2d6a9f; --prop-1: #7b3fa0; --prop-2: #c0612a; --prop-3: #2d6a4f;
+  --prop-4: #a0773f; --prop-5: #3f7a9f; --prop-6: #9f3f6a; --prop-7: #4f9f3f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111814; --bg-card: #1a2219; --bg-row: #1e2820; --bg-row-alt: #1a2219;
+    --bg-input: #242e24; --border: #2e3e2e; --border-lt: #263226;
+    --fg: #e8f0e8; --fg-sub: #9ab89a; --fg-muted: #6a846a;
+    --accent: #4caf82; --accent-lt: #1a3028; --accent-dk: #7dd4a8;
+    --amber: #f0a832; --amber-lt: #2e2008;
+    --good: #4caf50; --good-lt: #162218; --warn: #f59e0b; --warn-lt: #2a1c06;
+    --danger: #f87171; --danger-lt: #2d1414;
+    --pts-bank: #94a394; --pts-xtra: #fbbf24; --pts-rentin: #38bcd4; --pts-borrow: #fb923c;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,.3); --shadow-md: 0 3px 10px rgba(0,0,0,.4);
+    color-scheme: dark;
+    --prop-0: #60a5fa; --prop-1: #c084fc; --prop-2: #fb923c; --prop-3: #4caf82;
+    --prop-4: #fbbf24; --prop-5: #67e8f9; --prop-6: #f9a8d4; --prop-7: #86efac;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111814; --bg-card: #1a2219; --bg-row: #1e2820; --bg-row-alt: #1a2219;
+  --bg-input: #242e24; --border: #2e3e2e; --border-lt: #263226;
+  --fg: #e8f0e8; --fg-sub: #9ab89a; --fg-muted: #6a846a;
+  --accent: #4caf82; --accent-lt: #1a3028; --accent-dk: #7dd4a8;
+  --amber: #f0a832; --amber-lt: #2e2008;
+  --good: #4caf50; --good-lt: #162218; --warn: #f59e0b; --warn-lt: #2a1c06;
+  --danger: #f87171; --danger-lt: #2d1414;
+  --pts-bank: #94a394; --pts-xtra: #fbbf24; --pts-rentin: #38bcd4; --pts-borrow: #fb923c;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,.3); --shadow-md: 0 3px 10px rgba(0,0,0,.4);
+  color-scheme: dark;
+  --prop-0: #60a5fa; --prop-1: #c084fc; --prop-2: #fb923c; --prop-3: #4caf82;
+  --prop-4: #fbbf24; --prop-5: #67e8f9; --prop-6: #f9a8d4; --prop-7: #86efac;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: 'Inter', system-ui, sans-serif; font-size: 14px; line-height: 1.5;
+  padding-left: max(12px, env(safe-area-inset-left,0px));
+  padding-right: max(12px, env(safe-area-inset-right,0px));
+  padding-block: 0 40px;
+}
+
+.app-header {
+  background: var(--accent-dk); color: #fff;
+  padding: 14px max(16px, env(safe-area-inset-left,0px));
+  margin-left: calc(-1 * max(12px, env(safe-area-inset-left,0px)));
+  margin-right: calc(-1 * max(12px, env(safe-area-inset-right,0px)));
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+}
+.app-header h1 {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 1.25rem; font-weight: 400; letter-spacing: .01em; flex: 1;
+}
+
+.year-tabs-wrap {
+  background: var(--bg-card); border-bottom: 1px solid var(--border);
+  margin-left: calc(-1 * max(12px, env(safe-area-inset-left,0px)));
+  margin-right: calc(-1 * max(12px, env(safe-area-inset-right,0px)));
+  padding: 0 max(12px, env(safe-area-inset-left,0px));
+  overflow-x: auto; scrollbar-width: none;
+}
+.year-tabs-wrap::-webkit-scrollbar { display: none; }
+.year-tabs { display: flex; gap: 0; min-width: max-content; }
+.year-tab {
+  padding: 11px 18px; border: none; background: none;
+  font-family: inherit; font-size: .88rem; font-weight: 500;
+  color: var(--fg-muted); cursor: pointer;
+  border-bottom: 3px solid transparent; white-space: nowrap; transition: color .15s;
+}
+.year-tab:hover { color: var(--fg); }
+.year-tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 700; }
+.year-tab .tab-pts { font-size: .7rem; margin-left: 5px; opacity: .7; font-variant-numeric: tabular-nums; }
+
+.main { max-width: 1600px; margin: 0 auto; padding: 0 8px; }
+.year-panel { display: none; padding-top: 24px; }
+.year-panel.active { display: block; }
+
+.card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--r); box-shadow: var(--shadow-sm); margin-bottom: 20px; overflow: hidden;
+}
+
+/* Empty state */
+.empty-state {
+  text-align: center; padding: 60px 20px;
+}
+.empty-state .icon { font-size: 3rem; margin-bottom: 16px; }
+.empty-state h2 {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 1.4rem; font-weight: 400; margin-bottom: 8px;
+}
+.empty-state p { color: var(--fg-sub); max-width: 400px; margin: 0 auto 24px; }
+
+/* Portfolio table */
+.portfolio-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.portfolio-table th {
+  background: var(--accent-dk); color: rgba(255,255,255,.85);
+  font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  padding: 8px 12px; text-align: left; white-space: nowrap;
+}
+.portfolio-table th.num { text-align: right; }
+.portfolio-table td { padding: 9px 12px; border-bottom: 1px solid var(--border-lt); vertical-align: middle; }
+.portfolio-table tr:last-child td { border-bottom: none; }
+.portfolio-table tr:nth-child(even) td { background: var(--bg-row); }
+.portfolio-table td.num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; }
+.portfolio-table td.pts-val { font-weight: 700; font-variant-numeric: tabular-nums; }
+.portfolio-table .totals-row td {
+  background: var(--accent-lt) !important; font-weight: 700;
+  color: var(--accent-dk); border-top: 2px solid var(--accent);
+}
+.portfolio-table input, .portfolio-table select {
+  width: 100%; background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: 4px; padding: 5px 8px; font-size: .85rem;
+  font-family: inherit; color: var(--fg); outline: none; min-width: 0;
+}
+.portfolio-table input:focus, .portfolio-table select:focus { border-color: var(--accent); }
+.portfolio-table input[type=number] { text-align: right; }
+select option { background: var(--bg-card); }
+
+/* Bank/borrow sub-rows in portfolio */
+.bank-sub-row td { background: var(--bg-row) !important; }
+.bank-sub-row td:first-child { padding-left: 28px; }
+.borrow-sub-row td { background: var(--bg-row) !important; }
+.borrow-sub-row td:first-child { padding-left: 28px; }
+
+.pts-chip {
+  display: inline-block; width: 8px; height: 8px; border-radius: 2px;
+  margin-right: 5px; flex-shrink: 0;
+}
+.resort-name-cell { display: flex; align-items: center; gap: 2px; }
+
+/* Res table */
+.res-table-wrap { overflow-x: auto; }
+.res-table { width: 100%; border-collapse: collapse; font-size: .82rem; min-width: 900px; }
+.res-table th {
+  background: var(--bg-row); color: var(--fg-sub);
+  font-size: .7rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase;
+  padding: 7px 8px; text-align: left; border-bottom: 2px solid var(--border);
+  white-space: nowrap; position: sticky; top: 0; z-index: 1;
+}
+.res-table th.pts-col { text-align: right; }
+.res-table th.pts-bank   { color: var(--pts-bank);   border-top: 3px solid var(--pts-bank); }
+.res-table th.pts-xtra   { color: var(--pts-xtra);   border-top: 3px solid var(--pts-xtra); }
+.res-table th.pts-rentin { color: var(--pts-rentin); border-top: 3px solid var(--pts-rentin); }
+.res-table th.pts-total  { color: var(--fg); border-top: 3px solid var(--fg-muted); font-weight: 700; }
+.res-table td { padding: 8px 8px; border-bottom: 1px solid var(--border-lt); vertical-align: middle; }
+.res-table tr:hover td { background: var(--accent-lt); }
+.res-table td.pts-col { text-align: right; font-variant-numeric: tabular-nums; }
+.res-table td.pts-col:not(:empty) { font-weight: 600; }
+.res-table td.pts-total-col { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--bg-row); }
+.res-table .totals-row td {
+  background: var(--accent-lt) !important; font-weight: 700;
+  font-variant-numeric: tabular-nums; color: var(--accent-dk);
+  border-top: 2px solid var(--accent); font-size: .8rem;
+}
+.res-table .totals-row td.pts-col,
+.res-table .totals-row td.pts-total-col { text-align: right; }
+.res-table input, .res-table select {
+  background: transparent; border: 1px solid transparent; border-radius: 4px;
+  padding: 3px 5px; font-size: .82rem; font-family: inherit; color: var(--fg);
+  width: 100%; min-width: 0; outline: none;
+}
+.res-table input:hover, .res-table select:hover,
+.res-table input:focus, .res-table select:focus { background: var(--bg-input); border-color: var(--accent); }
+.res-table input[type=number] { text-align: right; }
+.res-table td .date-input { width: 100px; }
+.res-table td .res-input { width: 90px; }
+.res-table td .loc-input { min-width: 160px; }
+.res-table td .via-input { width: 90px; }
+.res-table td .notes-input { min-width: 140px; }
+
+.sixty-soon { color: var(--warn); font-weight: 600; }
+.sixty-past { color: var(--danger); font-weight: 600; }
+.sixty-ok   { color: var(--fg-muted); }
+
+.row-del {
+  background: none; border: none; color: var(--fg-muted); cursor: pointer;
+  font-size: 1rem; line-height: 1; padding: 2px 4px; border-radius: 4px; opacity: .5;
+}
+.row-del:hover { opacity: 1; color: var(--danger); }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 7px 14px; border-radius: 6px; font-size: .85rem; font-weight: 600;
+  font-family: inherit; cursor: pointer; border: none; transition: opacity .15s; white-space: nowrap;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { opacity: .88; }
+.btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--fg-sub); }
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+.btn-danger { background: var(--danger-lt); border: 1px solid var(--danger); color: var(--danger); }
+.btn-danger:hover { background: var(--danger); color: #fff; }
+.btn-sm { padding: 5px 10px; font-size: .78rem; }
+
+/* bank/borrow action buttons in portfolio */
+.btn-bank { background: var(--accent-lt); border: 1px solid var(--accent); color: var(--accent-dk); }
+.btn-bank:hover { background: var(--accent); color: #fff; }
+.btn-borrow { background: var(--amber-lt); border: 1px solid var(--amber); color: var(--amber); }
+.btn-borrow:hover { background: var(--amber); color: #fff; }
+
+.spinner {
+  display: inline-block; width: 12px; height: 12px;
+  border: 2px solid rgba(255,255,255,.4); border-top-color: #fff;
+  border-radius: 50%; animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+#toast {
+  position: fixed; bottom: calc(env(safe-area-inset-bottom,0px) + 16px);
+  left: 50%; transform: translateX(-50%);
+  background: var(--fg); color: var(--bg); padding: 9px 18px; border-radius: 20px;
+  font-size: .85rem; font-weight: 500; z-index: 200; opacity: 0;
+  transition: opacity .2s; white-space: nowrap; pointer-events: none;
+}
+#toast.show { opacity: 1; }
+
+.modal-bg {
+  position: fixed; inset: 0; background: rgba(0,0,0,.5);
+  z-index: 150; display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.modal-bg[hidden] { display: none; }
+.modal {
+  background: var(--bg-card); border-radius: 10px; box-shadow: var(--shadow-md);
+  width: 100%; max-width: 580px; max-height: 90vh; overflow-y: auto; padding: 24px;
+}
+.modal h3 {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 1.1rem; font-weight: 400; margin-bottom: 16px;
+}
+.field { margin-bottom: 14px; }
+.field label {
+  display: block; font-size: .75rem; font-weight: 600;
+  letter-spacing: .05em; text-transform: uppercase; color: var(--fg-sub); margin-bottom: 5px;
+}
+.field input, .field select {
+  width: 100%; background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: 6px; padding: 8px 10px; font-size: .9rem;
+  font-family: inherit; color: var(--fg); outline: none;
+}
+.field input:focus, .field select:focus { border-color: var(--accent); }
+.field input[readonly] { background: var(--bg-row); color: var(--fg-muted); cursor: default; }
+.field-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field-row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap; }
+.modal-section-label {
+  font-size: .78rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase;
+  color: var(--fg-sub); margin: 16px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--border-lt);
+}
+.prop-card {
+  border: 1px solid var(--border); border-radius: 6px; padding: 12px; margin-bottom: 10px;
+  position: relative;
+}
+.prop-card-header {
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+}
+.prop-index {
+  width: 20px; height: 20px; border-radius: 4px; display: inline-flex;
+  align-items: center; justify-content: center; font-size: .72rem; font-weight: 700;
+  color: #fff; margin-right: 6px;
+}
+
+.tip {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--fg-muted); color: var(--bg-card);
+  font-size: .65rem; font-weight: 700; cursor: default;
+  position: relative; vertical-align: middle; margin-left: 3px;
+  font-style: normal; letter-spacing: 0;
+}
+.tip::after {
+  content: attr(data-tip);
+  position: absolute; bottom: calc(100% + 6px); left: 50%;
+  transform: translateX(-50%);
+  background: var(--fg); color: var(--bg-card);
+  font-size: .75rem; font-weight: 400; line-height: 1.4;
+  white-space: nowrap; max-width: 240px; white-space: normal;
+  padding: 6px 10px; border-radius: 6px;
+  pointer-events: none; opacity: 0; transition: opacity .15s;
+  z-index: 100; width: max-content; text-transform: none; letter-spacing: 0;
+}
+.tip:hover::after { opacity: 1; }
+
+/* validation message */
+.val-msg { font-size: .8rem; color: var(--danger); margin-top: 4px; display: none; }
+.val-msg.show { display: block; }
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+  * { transition: none !important; }
+}
+</style>
+
+<div id="toast"></div>
+
+<!-- Portfolio Modal -->
+<div class="modal-bg" id="portfolio-modal" hidden>
+  <div class="modal">
+    <h3>My Portfolio</h3>
+    <p style="font-size:.82rem;color:var(--fg-sub);margin-bottom:12px;">
+      Your owned resorts and points. These carry forward to every year — only change them here if your ownership changes.
+    </p>
+    <div id="m-props-list"></div>
+    <button class="btn btn-ghost btn-sm" onclick="addModalProp()" style="margin-bottom:4px;">+ Add property / points</button>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closePortfolioModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="savePortfolio()">Save Portfolio</button>
+    </div>
+  </div>
+</div>
+
+<!-- Year Settings Modal -->
+<div class="modal-bg" id="year-modal" hidden>
+  <div class="modal">
+    <h3 id="ym-title">Year Settings</h3>
+    <p style="font-size:.82rem;color:var(--fg-sub);margin-bottom:4px;">
+      Set how each property is used this year, and any extra points pools.
+    </p>
+    <div class="modal-section-label">Per-property settings for <span id="ym-year-label"></span></div>
+    <div id="ym-props"></div>
+    <div class="modal-section-label">Points adjustments for this year</div>
+    <div class="field-row3">
+      <div class="field">
+        <label>Extra points <span class="tip" data-tip="Example: Plus points from a presentation">?</span></label>
+        <input type="number" id="ym-extra" placeholder="0" min="0">
+      </div>
+      <div class="field">
+        <label>Points rented "in" <span class="tip" data-tip="Points you have rented from someone else">?</span></label>
+        <input type="number" id="ym-rent-in" placeholder="0" min="0">
+      </div>
+      <div class="field">
+        <label>Points rented "out" <span class="tip" data-tip="Points you have rented to someone else">?</span></label>
+        <input type="number" id="ym-rent-out" placeholder="0" min="0">
+      </div>
+    </div>
+    <div class="modal-section-label" style="color:var(--danger);border-color:var(--danger-lt);">Danger zone</div>
+    <button class="btn btn-danger btn-sm" onclick="confirmDeleteYear()">Delete this year</button>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeYearModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveYearSettings()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bank Points Modal -->
+<div class="modal-bg" id="bank-modal" hidden>
+  <div class="modal" style="max-width:420px;">
+    <h3>Bank Points</h3>
+    <p style="font-size:.82rem;color:var(--fg-sub);margin-bottom:16px;">
+      If you have banked points from this property item, enter the number of banked points to next year (and beyond).
+    </p>
+    <div class="field">
+      <label>Property</label>
+      <input type="text" id="bk-prop-name" readonly>
+    </div>
+    <div class="field">
+      <label>Current Available Points</label>
+      <input type="text" id="bk-available" readonly>
+    </div>
+    <div class="field">
+      <label>Points To Bank</label>
+      <input type="number" id="bk-amount" min="0" placeholder="0" oninput="validateBankAmount()">
+      <div class="val-msg" id="bk-val-msg"></div>
+    </div>
+    <div class="field">
+      <label>Expiration</label>
+      <input type="text" id="bk-expiry-display" readonly style="font-size:.85rem;">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeBankModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveBankPoints()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Borrow Points Modal -->
+<div class="modal-bg" id="borrow-modal" hidden>
+  <div class="modal" style="max-width:420px;">
+    <h3>Borrow Points</h3>
+    <p style="font-size:.82rem;color:var(--fg-sub);margin-bottom:16px;">
+      If you have borrowed points from this property item, enter the number of borrowed points to the previous year.
+    </p>
+    <div class="field">
+      <label>Property</label>
+      <input type="text" id="br-prop-name" readonly>
+    </div>
+    <div class="field">
+      <label>Current Available Points</label>
+      <input type="text" id="br-available" readonly>
+    </div>
+    <div class="field">
+      <label>Points To Borrow</label>
+      <input type="number" id="br-amount" min="0" placeholder="0" oninput="validateBorrowAmount()">
+      <div class="val-msg" id="br-val-msg"></div>
+    </div>
+    <div class="field">
+      <label>Destination Year</label>
+      <input type="text" id="br-dest-year" readonly>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeBorrowModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveBorrowPoints()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Help Modal -->
+<div class="modal-bg" id="help-modal" hidden>
+  <div class="modal" style="max-width:580px;max-height:80vh;overflow-y:auto;">
+    <h3>Help &amp; Guide</h3>
+
+    <div class="modal-section-label">Getting Started</div>
+    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
+      Click <strong>My Portfolio</strong> to add your MVC ownership — deeded weeks and/or Abound points. Your portfolio carries forward automatically to every planning year. Provide a Resort name or description you will understand, or a name for your points. Include a short name, such as Interval code. If a week is enrolled in Abound, enter the number of points you receive when elected, otherwise keep that field blank.
+    </p>
+    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
+      Once your portfolio is set up, click <strong>+ Year</strong> to add a planning year. Then open <strong>Year Settings</strong> on each year tab to configure how your points are used that year.
+    </p>
+
+    <div class="modal-section-label">Portfolio — Property Types</div>
+    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
+      <strong>Abound Points</strong> — a points-based ownership. Enter the annual points value you own. These are not related to Deeded Week election.
+    </p>
+    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
+      <strong>Deeded Week</strong> — a traditional week ownership. A week at a specific resort each year that you own.
+    </p>
+
+    <div class="modal-section-label">Year Settings — Elected &amp; Usage Option</div>
+    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
+      <strong>Elected (Yes/No)</strong> — whether you are electing a deeded week into the Abound points program for that year. Setting Elected to Yes automatically sets Usage Option to "Elect Points", and vice versa.
+    </p>
+    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
+      <strong>Usage Option</strong> — how you plan to use the property that year: Undecided, Elect Points, Week (use), Week (rent), or Week (exch).
+    </p>
+
+    <div class="modal-section-label">Year Settings — Points Adjustments</div>
+    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:4px;">
+      These fields adjust your total available points for the selected year only — they do not carry forward.
+    </p>
+    <ul style="font-size:.85rem;color:var(--fg-sub);line-height:1.8;padding-left:20px;margin-bottom:8px;">
+      <li><strong>Extra points</strong> — points you don't normally have (e.g. Points earned from a sales presentation).</li>
+      <li><strong>Points rented "in"</strong> — points rented from another owner; added to your total this year only.</li>
+      <li><strong>Points rented "out"</strong> — points rented to another owner; deducted from your total this year only.</li>
+    </ul>
+
+    <div class="modal-section-label">Banking &amp; Borrowing Points</div>
+    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
+      Use the <strong>Bank</strong> and <strong>Borrow</strong> buttons on each ownership row in the Portfolio table to manage banking and borrowing per property. Banking moves points from the current year to future years. Borrowing pulls next year's points into the current year. Expiration dates are automatically calculated based on your ownership level.
+    </p>
+
+    <div class="modal-section-label">Reservations</div>
+    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
+      Click <strong>+ Add Reservation</strong> at the bottom of a year tab to add a booking you have made. For week reservation, no points info should be added. For points reservation, enter points per property bucket in the points columns - these automatically deduct from each property's "Points to Use" and update the year's remaining total in real time.
+    </p>
+    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
+      <strong>61-Days Ahead</strong> — the date 61 days before check-in. Use this as a reminder of the last day to cancel without penalty if needed.
+    </p>
+    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
+      <strong>Booked Via</strong> — how the reservation was made: MVC Points, MVC Week, Interval International (II), also include other stays if desired.
+    </p>
+
+    <div class="modal-section-label">Benefit Level Badge</div>
+    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:4px;">
+      The badge in the header reflects your MVC ownership tier based on your total Abound points across all properties, regardless of whether they are elected in any given year.
+    </p>
+    <table style="width:100%;font-size:.82rem;border-collapse:collapse;margin-bottom:8px;">
+      <tr style="background:var(--bg-row);"><td style="padding:4px 8px;font-weight:600;">Owner</td><td style="padding:4px 8px;color:var(--fg-sub);">0 – 3,999 pts</td></tr>
+      <tr style="background:var(--bg-row-alt);"><td style="padding:4px 8px;font-weight:600;">Select</td><td style="padding:4px 8px;color:var(--fg-sub);">4,000 – 6,999 pts</td></tr>
+      <tr style="background:var(--bg-row);"><td style="padding:4px 8px;font-weight:600;">Executive</td><td style="padding:4px 8px;color:var(--fg-sub);">7,000 – 9,999 pts</td></tr>
+      <tr style="background:var(--bg-row-alt);"><td style="padding:4px 8px;font-weight:600;">Presidential</td><td style="padding:4px 8px;color:var(--fg-sub);">10,000 – 14,999 pts</td></tr>
+      <tr style="background:var(--bg-row);"><td style="padding:4px 8px;font-weight:600;">Chairman's Club</td><td style="padding:4px 8px;color:var(--fg-sub);">15,000 – 29,999 pts</td></tr>
+      <tr style="background:var(--bg-row-alt);"><td style="padding:4px 8px;font-weight:600;">Reserve</td><td style="padding:4px 8px;color:var(--fg-sub);">30,000 – 49,999 pts</td></tr>
+      <tr style="background:var(--bg-row);"><td style="padding:4px 8px;font-weight:600;">Pinnacle</td><td style="padding:4px 8px;color:var(--fg-sub);">50,000+ pts</td></tr>
+    </table>
+
+    <div class="modal-section-label">Export &amp; Import</div>
+    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
+      Your data is stored in this browser only. <strong>Export</strong> saves a backup JSON file to your computer. <strong>Import</strong> restores from a previously exported file — note this will replace all current data.
+    </p>
+    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;">
+      If you open this HTML file in a different browser or clear your browser cache, your data will not be there unless you import a backup.
+    </p>
+    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;">
+      This tool runs completely local to your machine, there is nothing uploaded to any online website.
+    </p>
+
+    <div class="modal-section-label">WHERE TO KEEP THIS FILE</div>
+    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
+      You can keep this file anywhere on your computer, but keep it in a location you will remember.  You can also create a bookmark to this file once you open it the first time to make it easy.  If you store this file on a cloud drive of yours, such as a OneDrive or a GoogleDrive, you can open from there and it will always be available to you, even on your phone.
+    </p>
+
+    <div class="modal-section-label">Questions, Comments &amp; Requests</div>
+    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:4px;">
+      Have a question, found a bug, or want to suggest a feature? Reach out at:
+    </p>
+    <p style="font-size:.85rem;line-height:1.6;margin-bottom:8px;">
+      <a href="mailto:mvcforowners@gmail.com" style="color:var(--accent);font-weight:600;">mvcforowners@gmail.com</a>
+    </p>
+
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="document.getElementById('help-modal').hidden=true">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Benefits Modal -->
+<div class="modal-bg" id="benefits-modal" hidden>
+  <div class="modal" style="max-width:640px;max-height:85vh;overflow-y:auto;">
+    <h3>Ownership Level Benefits</h3>
+    <div id="benefits-modal-body"></div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="closeBenefitsModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Data Notice Modal -->
+<div class="modal-bg" id="notice-modal" hidden>
+  <div class="modal" style="max-width:420px;">
+    <h3>📂 Your data is stored locally</h3>
+    <p style="font-size:.88rem;color:var(--fg-sub);line-height:1.6;margin-bottom:12px;">
+      All your planning data is saved in <strong>this browser only</strong>. If you clear your browser cache or switch to a different browser, your data will be lost.
+    </p>
+    <p style="font-size:.88rem;color:var(--fg-sub);line-height:1.6;margin-bottom:4px;">
+      <strong>To keep your data safe:</strong> use the <strong>Export</strong> button in the header to save a backup file to your computer. You can restore it anytime with <strong>Import</strong>.
+    </p>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="dismissNotice()">Got it</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Year Modal -->
+<div class="modal-bg" id="addyear-modal" hidden>
+  <div class="modal" style="max-width:340px;">
+    <h3>Add Year</h3>
+    <div class="field">
+      <label>Year</label>
+      <input type="number" id="ay-year" min="2020" max="2040" placeholder="e.g. 2027">
+    </div>
+    <p style="font-size:.82rem;color:var(--fg-sub);">Your portfolio will carry forward automatically. You can adjust per-year settings after adding.</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="document.getElementById('addyear-modal').hidden=true">Cancel</button>
+      <button class="btn btn-primary" onclick="saveAddYear()">Add Year</button>
+    </div>
+  </div>
+</div>
+
+<header class="app-header">
+  <h1>MVC Planning</h1>
+  <span id="benefit-badge" hidden onclick="openBenefitsModal()" style="font-size:.78rem;background:rgba(255,255,255,.18);border-radius:20px;padding:3px 10px;letter-spacing:.04em;font-weight:600;cursor:pointer;transition:background .15s;" onmouseenter="this.style.background='rgba(255,255,255,.30)'" onmouseleave="this.style.background='rgba(255,255,255,.18)'"></span>
+  <div style="display:flex;gap:8px;margin-left:auto;">
+    <button class="btn btn-ghost btn-sm" id="portfolio-btn" style="color:#fff;border-color:rgba(255,255,255,.3);" onclick="openPortfolioModal()">My Portfolio</button>
+    <button class="btn btn-ghost btn-sm" style="color:#fff;border-color:rgba(255,255,255,.3);" onclick="openAddYearModal()">+ Year</button>
+    <button class="btn btn-ghost btn-sm" style="color:#fff;border-color:rgba(255,255,255,.3);" onclick="exportData()">Export</button>
+    <label class="btn btn-ghost btn-sm" style="color:#fff;border-color:rgba(255,255,255,.3);cursor:pointer;margin:0;">
+      Import<input type="file" accept=".json" style="display:none;" onchange="importData(event)">
+    </label>
+    <button class="btn btn-ghost btn-sm" style="color:#fff;border-color:rgba(255,255,255,.3);" onclick="openHelpModal()">Help</button>
+  </div>
+</header>
+
+<div class="year-tabs-wrap">
+  <div class="year-tabs" id="year-tabs"></div>
+</div>
+
+<div class="main" id="panels-container"></div>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+//  Data model
+//
+//  appData = {
+//    properties: [{ id, name, abbr, ptsValue, isPoints }],
+//    years: [{
+//      year,
+//      propSettings: { [propId]: { elected, usage, notes } },
+//      extra, rentIn, rentOut,
+//      extraNote, rentInNote, rentOutNote,
+//      reservations: [{ loc, resNum, checkin, checkout, via,
+//                       pts:{[abbr_lc]:n, xtra, rentin}, notes, status }]
+//    }],
+//    bankTransactions: [{
+//      id, propertyId, sourceYear, amount, remaining, expirationDate
+//    }],
+//    borrowTransactions: [{
+//      id, propertyId, sourceYear, targetYear, amount, remaining
+//    }]
+//  }
+// ════════════════════════════════════════════════════════════════
+let appData = { properties: [], years: [], bankTransactions: [], borrowTransactions: [] };
+let activeYear = null;
+const TODAY = new Date();
+let toastTimer;
+
+// Modal temp state
+let mProps = [];
+let mYearIdx = null;
+let mYearProps = {};
+
+// Bank/borrow modal state
+let mBankPropId = null;
+let mBankYear = null;
+let mBorrowPropId = null;
+let mBorrowYear = null;
+
+// ════════════════════════════════════════════════════════════════
+//  Benefit Levels & Banking Duration Rules
+// ════════════════════════════════════════════════════════════════
+const BENEFIT_LEVELS = [
+  { min: 50000, name: 'Pinnacle' },
+  { min: 30000, name: 'Reserve' },
+  { min: 15000, name: "Chairman's Club" },
+  { min: 10000, name: 'Presidential' },
+  { min: 7000,  name: 'Executive' },
+  { min: 4000,  name: 'Select' },
+  { min: 0,     name: 'Owner' },
+];
+
+// Banking duration config per level
+// duration: '1y' | '1.5y' | '2y'
+const BANKING_RULES = {
+  'Owner':          { duration: '1y'   },
+  'Select':         { duration: '1y'   },
+  'Executive':      { duration: '1y'   },
+  'Presidential':   { duration: '1.5y' },
+  "Chairman's Club":{ duration: '2y'   },
+  'Reserve':        { duration: '2y'   },
+  'Pinnacle':       { duration: '2y'   },
+};
+
+function getCurrentLevelName() {
+  const totalPts = appData.properties.reduce((s, p) => s + (p.ptsValue||0), 0);
+  const level = BENEFIT_LEVELS.find(l => totalPts >= l.min);
+  return level ? level.name : 'Owner';
+}
+
+// Calculate expiration date for banked points from a given source year
+// given the current ownership level name
+function calcBankExpirationDate(sourceYear, levelName) {
+  const rule = BANKING_RULES[levelName] || { duration: '1y' };
+  if (rule.duration === '1y') {
+    // Dec 31 of sourceYear + 1
+    return `${sourceYear + 1}-12-31`;
+  } else if (rule.duration === '1.5y') {
+    // Jun 30 of sourceYear + 2
+    return `${sourceYear + 2}-06-30`;
+  } else {
+    // Dec 31 of sourceYear + 2
+    return `${sourceYear + 2}-12-31`;
+  }
+}
+
+// Return the future years a banked transaction is active in
+function bankTxActiveYears(tx) {
+  const expDate = new Date(tx.expirationDate + 'T00:00:00');
+  const expYear = expDate.getFullYear();
+  const years = [];
+  for (let yr = tx.sourceYear + 1; yr <= expYear; yr++) {
+    years.push(yr);
+  }
+  return years;
+}
+
+// Recalculate all bank transaction expiration dates based on current ownership level
+function recalcBankExpirations() {
+  const levelName = getCurrentLevelName();
+  (appData.bankTransactions || []).forEach(tx => {
+    tx.expirationDate = calcBankExpirationDate(tx.sourceYear, levelName);
+  });
+}
+
+// ════════════════════════════════════════════════════════════════
+//  Bootstrap
+// ════════════════════════════════════════════════════════════════
+(() => {
+  const loaded = loadData();
+  if (!loaded) { appData = { properties: [], years: [], bankTransactions: [], borrowTransactions: [] }; }
+  // Ensure new arrays exist for migrated data
+  if (!appData.bankTransactions) appData.bankTransactions = [];
+  if (!appData.borrowTransactions) appData.borrowTransactions = [];
+  render();
+  updateBenefitBadge();
+  try {
+    if (!localStorage.getItem('mvc_notice_seen')) {
+      document.getElementById('notice-modal').hidden = false;
+    }
+  } catch(e) {}
+})();
+
+// ════════════════════════════════════════════════════════════════
+//  Persistence
+// ════════════════════════════════════════════════════════════════
+function loadData() {
+  try {
+    const raw = localStorage.getItem('mvc_plan_v3');
+    if (raw) { appData = JSON.parse(raw); return true; }
+  } catch(e) {}
+  return false;
+}
+
+function saveData() {
+  try { localStorage.setItem('mvc_plan_v3', JSON.stringify(appData)); } catch(e) {}
+}
+
+function saveAll() {
+  const spin = document.getElementById('save-spin');
+  if (spin) spin.hidden = false;
+  try { collectInlineEdits(); } catch(e) { console.error('collectInlineEdits:', e); }
+  try { saveData(); } catch(e) { console.error('saveData:', e); }
+  if (spin) spin.hidden = true;
+  showToast('Saved');
+}
+
+// ════════════════════════════════════════════════════════════════
+//  Render
+// ════════════════════════════════════════════════════════════════
+function render() {
+  const container = document.getElementById('panels-container');
+  const tabsEl = document.getElementById('year-tabs');
+
+  if (appData.properties.length === 0) {
+    tabsEl.innerHTML = '';
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="icon">🏖️</div>
+        <h2>Welcome to MVC Planning</h2>
+        <p>Start by adding your ownership — the resorts you own as deeded weeks and any Destination Club Points.</p>
+        <button class="btn btn-primary" onclick="openPortfolioModal()">Set Up My Portfolio</button>
+      </div>`;
+    return;
+  }
+
+  const years = appData.years.slice().sort((a,b) => b.year - a.year);
+  if (!activeYear || !years.find(y => y.year === activeYear)) {
+    activeYear = years.length ? years[0].year : null;
+  }
+
+  tabsEl.innerHTML = years.map(y => {
+    const rem = calcRemaining(y);
+    return `<button class="year-tab ${y.year === activeYear ? 'active' : ''}" onclick="switchYear(${y.year})">${y.year}<span class="tab-pts">${rem >= 0 ? '+' : ''}${fmt(rem)}</span></button>`;
+  }).join('') + `<button class="year-tab" onclick="openAddYearModal()" style="color:var(--fg-muted);font-size:.82rem;">＋</button>`;
+
+  if (years.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state" style="padding:40px 20px;">
+        <h2>No years yet</h2>
+        <p>Add a planning year to start tracking reservations.</p>
+        <button class="btn btn-primary" onclick="openAddYearModal()">+ Add Year</button>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = '';
+  years.forEach(y => {
+    const panel = buildYearPanel(y);
+    panel.id = `panel-${y.year}`;
+    panel.classList.toggle('active', y.year === activeYear);
+    container.appendChild(panel);
+    requestAnimationFrame(() => refreshPortfolioTotals(y.year));
+  });
+}
+
+function switchYear(yr) {
+  collectInlineEdits();
+  activeYear = yr;
+  render();
+}
+
+// ════════════════════════════════════════════════════════════════
+//  Property color helpers
+// ════════════════════════════════════════════════════════════════
+function propColor(idx) { return `var(--prop-${idx % 8})`; }
+function propColorStyle(idx) { return `background:${propColor(idx)};`; }
+
+// ════════════════════════════════════════════════════════════════
+//  Resolve per-year property list
+// ════════════════════════════════════════════════════════════════
+function resolveYearProps(y) {
+  return appData.properties.map(p => {
+    const s = (y.propSettings && y.propSettings[p.id]) || {};
+    return {
+      prop: p,
+      elected: s.elected !== undefined ? s.elected : (p.isPoints ? null : 'no'),
+      usage: s.usage || (p.isPoints ? 'N/A' : 'Undecided'),
+      notes: s.notes || ''
+    };
+  });
+}
+
+// ════════════════════════════════════════════════════════════════
+//  Bank/Borrow Transaction Helpers
+// ════════════════════════════════════════════════════════════════
+
+// Get active bank transactions for a given property in a given year
+// (transactions banked FROM before that year that haven't expired before that year starts)
+function getBankTxForPropYear(propId, yr) {
+  return (appData.bankTransactions || []).filter(tx => {
+    if (tx.propertyId !== propId) return false;
+    const expDate = new Date(tx.expirationDate + 'T00:00:00');
+    const expYear = expDate.getFullYear();
+    // Active in yr if yr > sourceYear AND yr <= expYear
+    return yr > tx.sourceYear && yr <= expYear;
+  });
+}
+
+// Get borrow transactions that ADD points to a given year for a property
+// (borrowed FROM year yr, so they were removed from yr and sent to yr-1)
+// For display in year yr: show borrow txns where targetYear = yr - 1 and sourceYear = yr
+// Actually borrow txns add to targetYear (yr-1) and deduct from sourceYear (yr)
+// So for a year display, we want txns that deduct from this year (sourceYear === yr)
+function getBorrowTxForSourceYear(propId, yr) {
+  return (appData.borrowTransactions || []).filter(tx =>
+    tx.propertyId === propId && tx.sourceYear === yr
+  );
+}
+
+// Get borrow transactions that add to a target year (targetYear === yr)
+function getBorrowTxForTargetYear(propId, yr) {
+  return (appData.borrowTransactions || []).filter(tx =>
+    tx.propertyId === propId && tx.targetYear === yr
+  );
+}
+
+// Total banked points available for a property in a year (from all active bank txns)
+function totalBankedForPropYear(propId, yr) {
+  return getBankTxForPropYear(propId, yr).reduce((s, tx) => s + (tx.remaining || 0), 0);
+}
+
+// Total borrowed points that were sourced from this year (deduction)
+function totalBorrowedFromYear(propId, yr) {
+  return getBorrowTxForSourceYear(propId, yr).reduce((s, tx) => s + (tx.remaining || 0), 0);
+}
+
+// Total borrowed points received in this year (addition)
+function totalBorrowedToYear(propId, yr) {
+  return getBorrowTxForTargetYear(propId, yr).reduce((s, tx) => s + (tx.remaining || 0), 0);
+}
+
+// Compute how many points from each bank/borrow transaction have been consumed by reservations,
+// applying usage in priority order: earliest-expiry banked first, then borrowed-in, then annual.
+// Returns { bankUsed: {txId: n}, borrowInUsed: {txId: n} }
+function calcTxUsage(prop, elected, yr) {
+  const y = appData.years.find(y => y.year === yr);
+  const key = prop.abbr.toLowerCase();
+  const totalResUsed = (y && y.reservations || []).reduce((s, r) => s + ((r.pts && r.pts[key]) || 0), 0);
+
+  // Pools in priority order: banked (sorted earliest expiry first), then borrowed-in
+  const bankTxs = getBankTxForPropYear(prop.id, yr).slice().sort((a, b) => {
+    return new Date(a.expirationDate) - new Date(b.expirationDate);
+  });
+  const borrowInTxs = getBorrowTxForTargetYear(prop.id, yr);
+
+  const bankUsed = {};
+  const borrowInUsed = {};
+  let remaining = totalResUsed;
+
+  for (const tx of bankTxs) {
+    const use = Math.min(remaining, tx.amount || 0);
+    bankUsed[tx.id] = use;
+    remaining -= use;
+    if (remaining <= 0) break;
+  }
+  for (const tx of borrowInTxs) {
+    const use = Math.min(remaining, tx.amount || 0);
+    borrowInUsed[tx.id] = use;
+    remaining -= use;
+    if (remaining <= 0) break;
+  }
+
+  return { bankUsed, borrowInUsed };
+}
+
+// Net available points for a property in a year (annual + banked + borrowed-in - borrowed-out - reservations used)
+function propAvailableInYear(prop, elected, yr) {
+  let annual = 0;
+  if (prop.isPoints) annual = prop.ptsValue || 0;
+  else if (elected === 'yes') annual = prop.ptsValue || 0;
+
+  const banked = totalBankedForPropYear(prop.id, yr);
+  const borrowedIn = totalBorrowedToYear(prop.id, yr);
+  const borrowedOut = totalBorrowedFromYear(prop.id, yr);
+
+  // Also deduct points banked OUT of this year for this property
+  const bankedOut = (appData.bankTransactions || []).filter(tx => tx.propertyId === prop.id && tx.sourceYear === yr).reduce((s, tx) => s + (tx.remaining || 0), 0);
+
+  // Deduct reservation usage for this property
+  const y = appData.years.find(y => y.year === yr);
+  const key = prop.abbr.toLowerCase();
+  const resUsed = (y && y.reservations || []).reduce((s, r) => s + ((r.pts && r.pts[key]) || 0), 0);
+
+  return annual + banked + borrowedIn - borrowedOut - bankedOut - resUsed;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  Year panel builder
+// ════════════════════════════════════════════════════════════════
+function buildYearPanel(y) {
+  const div = document.createElement('div');
+  div.className = 'year-panel';
+
+  const yearProps = resolveYearProps(y);
+  const remaining = calcRemaining(y);
+
+  div.innerHTML = `
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px 0;flex-wrap:wrap;gap:8px;">
+        <span style="font-family:'DM Serif Display',Georgia,serif;font-size:1rem;">${y.year} Portfolio</span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-ghost btn-sm" onclick="openPortfolioModal()">Edit Ownership</button>
+          <button class="btn btn-ghost btn-sm" onclick="openYearModal(${y.year})">Year Settings</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="portfolio-table" id="port-${y.year}">
+          <thead><tr>
+            <th>Property</th>
+            <th class="num">Annual Pts</th>
+            <th>Elected?</th>
+            <th>Usage Option</th>
+            <th class="num">Points to Use</th>
+            <th>Notes</th>
+            <th>Actions</th>
+          </tr></thead>
+          <tbody>
+            ${yearProps.map((r,i) => buildPortfolioRow(r, i, y.year, y)).join('')}
+            ${buildExtraRows(y)}
+          </tbody>
+          <tfoot>
+            <tr class="totals-row">
+              <td colspan="4"><strong>Total MVC Abound Points remaining for the year</strong></td>
+              <td class="num">${fmt(remaining)}</td>
+              <td></td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="padding:12px 16px 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <span style="font-family:'DM Serif Display',Georgia,serif;font-size:1rem;">Reservations / Activity</span>
+        <button class="btn btn-primary btn-sm" onclick="addReservation(${y.year})">+ Add Reservation</button>
+      </div>
+      <div class="res-table-wrap" style="margin-top:8px;">
+        <table class="res-table" id="res-${y.year}">
+          ${buildResHeaders(yearProps, y)}
+          <tbody id="res-body-${y.year}">
+            ${(y.reservations||[]).map((r,i) => buildResRow(r, i, yearProps, y.year, y)).join('')}
+          </tbody>
+          ${buildResTotals(y, yearProps)}
+        </table>
+      </div>
+    </div>
+  `;
+  return div;
+}
+
+function buildPortfolioSubRows(prop, elected, yr) {
+  const bankTxs = getBankTxForPropYear(prop.id, yr).slice().sort((a, b) => new Date(a.expirationDate) - new Date(b.expirationDate));
+  const bankOutTxs = (appData.bankTransactions || []).filter(tx => tx.propertyId === prop.id && tx.sourceYear === yr);
+  const borrowInTxs = getBorrowTxForTargetYear(prop.id, yr);
+  const borrowOutTxs = getBorrowTxForSourceYear(prop.id, yr);
+  const { bankUsed, borrowInUsed } = calcTxUsage(prop, elected, yr);
+
+  let subRows = '';
+
+  // Banked OUT sub-rows (points banked FROM this year — deduction)
+  bankOutTxs.forEach(tx => {
+    if ((tx.amount || 0) <= 0) return;
+    const expDate = new Date(tx.expirationDate + 'T00:00:00');
+    const expFormatted = expDate.toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'});
+    subRows += `<tr class="bank-sub-row">
+      <td colspan="2" style="padding-left:28px;font-size:.8rem;color:var(--pts-bank);">
+        <span style="font-weight:600;">↳ Banked Out</span>
+        <span style="color:var(--fg-muted);margin-left:6px;font-size:.75rem;">to future years · expires ${expFormatted}</span>
+        <div style="font-size:.78rem;color:var(--fg-sub);margin-top:1px;">${fmt(tx.amount)} points banked</div>
+      </td>
+      <td colspan="2"></td>
+      <td class="num" style="color:var(--pts-bank);font-weight:600;">−${fmt(tx.amount)}</td>
+      <td></td>
+      <td style="font-size:.75rem;">
+        <button class="btn btn-danger btn-sm" style="font-size:.7rem;padding:2px 6px;" onclick="deleteBankTx('${tx.id}')">Remove</button>
+      </td>
+    </tr>`;
+  });
+
+  // Banked IN sub-rows (points received from a past year's banking)
+  bankTxs.forEach(tx => {
+    if ((tx.amount || 0) <= 0) return;
+    const expDate = new Date(tx.expirationDate + 'T00:00:00');
+    const expYear = expDate.getFullYear();
+    const expMonth = expDate.getMonth();
+    const isPartialYear = !(expMonth === 11 && expDate.getDate() === 31);
+    const expFormatted = expDate.toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'});
+    const used = bankUsed[tx.id] || 0;
+    const trueRemaining = (tx.amount || 0) - used;
+
+    const warnHtml = isPartialYear ? `
+      <div style="font-size:.75rem;color:var(--warn);margin-top:2px;">
+        ⚠ These points expire during ${expYear} and must be used before ${expFormatted}.
+      </div>` : '';
+
+    subRows += `<tr class="bank-sub-row">
+      <td colspan="2" style="padding-left:28px;font-size:.8rem;color:var(--pts-bank);">
+        <span style="font-weight:600;">↳ Banked</span>
+        <span style="color:var(--fg-muted);margin-left:6px;font-size:.75rem;">from ${tx.sourceYear}</span>
+        <div style="font-size:.78rem;color:var(--fg-sub);margin-top:1px;">
+          ${fmt(trueRemaining)} remaining of ${fmt(tx.amount)} · Expires ${expFormatted}
+        </div>
+        ${warnHtml}
+      </td>
+      <td colspan="2"></td>
+      <td class="num" style="color:var(--pts-bank);font-weight:600;">+${fmt(tx.amount)}</td>
+      <td></td>
+      <td style="font-size:.75rem;color:var(--fg-muted);">
+        <button class="btn btn-danger btn-sm" style="font-size:.7rem;padding:2px 6px;" onclick="deleteBankTx('${tx.id}')">Remove</button>
+      </td>
+    </tr>`;
+  });
+
+  // Borrowed IN sub-rows (points received from future year)
+  borrowInTxs.forEach(tx => {
+    if ((tx.amount || 0) <= 0) return;
+    const used = borrowInUsed[tx.id] || 0;
+    const trueRemaining = (tx.amount || 0) - used;
+    subRows += `<tr class="borrow-sub-row">
+      <td colspan="2" style="padding-left:28px;font-size:.8rem;color:var(--amber);">
+        <span style="font-weight:600;">↳ Borrowed In</span>
+        <span style="color:var(--fg-muted);margin-left:6px;font-size:.75rem;">from ${tx.sourceYear}</span>
+        <div style="font-size:.78rem;color:var(--fg-sub);margin-top:1px;">${fmt(trueRemaining)} remaining of ${fmt(tx.amount)}</div>
+      </td>
+      <td colspan="2"></td>
+      <td class="num" style="color:var(--amber);font-weight:600;">+${fmt(tx.amount)}</td>
+      <td></td>
+      <td style="font-size:.75rem;color:var(--fg-muted);">
+        <button class="btn btn-danger btn-sm" style="font-size:.7rem;padding:2px 6px;" onclick="deleteBorrowTx('${tx.id}')">Remove</button>
+      </td>
+    </tr>`;
+  });
+
+  // Borrowed OUT sub-rows (points sent to previous year — deduction)
+  borrowOutTxs.forEach(tx => {
+    if ((tx.amount || 0) <= 0) return;
+    subRows += `<tr class="borrow-sub-row">
+      <td colspan="2" style="padding-left:28px;font-size:.8rem;color:var(--pts-borrow);">
+        <span style="font-weight:600;">↳ Borrowed Out</span>
+        <span style="color:var(--fg-muted);margin-left:6px;font-size:.75rem;">to ${tx.targetYear}</span>
+        <div style="font-size:.78rem;color:var(--fg-sub);margin-top:1px;">${fmt(tx.amount)} deducted</div>
+      </td>
+      <td colspan="2"></td>
+      <td class="num" style="color:var(--pts-borrow);font-weight:600;">−${fmt(tx.amount)}</td>
+      <td></td>
+      <td></td>
+    </tr>`;
+  });
+
+  return subRows;
+}
+
+function buildPortfolioRow(r, i, yr, y) {
+  const { prop, elected, usage, notes } = r;
+  const pidx = appData.properties.findIndex(p => p.id === prop.id);
+  const color = propColor(pidx);
+
+  const usageOpts = prop.isPoints
+    ? ['N/A']
+    : ['Undecided','Elect Points','Week (rent)','Week (use)','Week (exch)'];
+  const usageSel = usageOpts.map(o => `<option ${usage===o?'selected':''}>${o}</option>`).join('');
+
+  const electedCell = prop.isPoints
+    ? '<span style="color:var(--fg-muted);font-size:.82rem;">N/A</span>'
+    : `<select data-port-field="elected" data-yr="${yr}" data-pi="${i}" style="width:70px;" onchange="onElectedChange(this)">
+        <option value="yes" ${elected==='yes'?'selected':''}>Yes</option>
+        <option value="no"  ${elected!=='yes'?'selected':''}>No</option>
+       </select>`;
+
+  // Show action buttons: points ownership always; deeded week only when elected yes AND has pts value
+  const showActions = prop.isPoints || (elected === 'yes' && (prop.ptsValue||0) > 0);
+  const actionBtns = showActions ? `
+    <button class="btn btn-bank btn-sm" onclick="openBankModal('${prop.id}',${yr})" title="Bank points to future years">Bank</button>
+    <button class="btn btn-borrow btn-sm" onclick="openBorrowModal('${prop.id}',${yr})" title="Borrow points from next year" style="margin-left:4px;">Borrow</button>
+  ` : '';
+
+  // Calculate display points-to-use
+  const ptsToUse = propAvailableInYear(prop, elected, yr);
+
+  return `<tr id="port-row-${yr}-${i}">
+    <td><span class="resort-name-cell"><span class="pts-chip" style="background:${color};"></span>${esc(prop.name)}</span></td>
+    <td class="num pts-val">${fmt(prop.ptsValue||0)}</td>
+    <td>${electedCell}</td>
+    <td><select data-port-field="usage" data-yr="${yr}" data-pi="${i}" id="usage-sel-${yr}-${i}" style="width:130px;" onchange="onUsageChange(this)">${usageSel}</select></td>
+    <td class="num" id="pts-use-${yr}-${i}">${ptsToUse > 0 ? fmt(ptsToUse) : '—'}</td>
+    <td><input type="text" data-port-field="notes" data-yr="${yr}" data-pi="${i}" value="${esc(notes)}" placeholder="Notes…" style="width:100%;min-width:140px;"></td>
+    <td style="white-space:nowrap;">${actionBtns}</td>
+  </tr><tbody id="port-subrows-${yr}-${i}">${buildPortfolioSubRows(prop, elected, yr)}</tbody>`;
+}
+
+function buildExtraRows(y) {
+  const rows = [];
+  if ((y.extra||0) > 0) rows.push(`<tr>
+    <td colspan="2" style="color:var(--fg-sub);">Extra points</td>
+    <td colspan="2"></td>
+    <td class="num">${fmt(y.extra)}</td>
+    <td><input type="text" data-yr-field="extraNote" data-yr="${y.year}" value="${esc(y.extraNote||'')}" placeholder="Notes…" style="width:100%;min-width:120px;"></td>
+    <td></td>
+  </tr>`);
+  if ((y.rentIn||0) > 0) rows.push(`<tr>
+    <td colspan="2" style="color:var(--fg-sub);">Points rented "in"</td>
+    <td colspan="2"></td>
+    <td class="num">${fmt(y.rentIn)}</td>
+    <td><input type="text" data-yr-field="rentInNote" data-yr="${y.year}" value="${esc(y.rentInNote||'')}" placeholder="Notes…" style="width:100%;min-width:120px;"></td>
+    <td></td>
+  </tr>`);
+  if ((y.rentOut||0) > 0) rows.push(`<tr>
+    <td colspan="2" style="color:var(--pts-borrow);">Points rented "out"</td>
+    <td colspan="2"></td>
+    <td class="num" style="color:var(--pts-borrow);">−${fmt(y.rentOut)}</td>
+    <td><input type="text" data-yr-field="rentOutNote" data-yr="${y.year}" value="${esc(y.rentOutNote||'')}" placeholder="Notes…" style="width:100%;min-width:120px;"></td>
+    <td></td>
+  </tr>`);
+  return rows.join('');
+}
+
+function getYearAdjCols(y) {
+  return {
+    showXtra:   (y.extra   || 0) > 0,
+    showRentIn: (y.rentIn  || 0) > 0,
+  };
+}
+
+function buildResHeaders(yearProps, y) {
+  const adj = getYearAdjCols(y);
+  const ptsCols = yearProps.map((r, i) => {
+    const color = propColor(appData.properties.findIndex(p => p.id === r.prop.id));
+    return `<th class="pts-col" style="color:${color};border-top:3px solid ${color};">${r.prop.abbr} Pts</th>`;
+  });
+  return `<thead><tr>
+    <th></th>
+    <th style="min-width:160px;">Location</th>
+    <th>Res #</th>
+    <th>Check-in</th>
+    <th>Check-out</th>
+    <th>61-Days Ahead</th>
+    <th>Booked Via</th>
+    ${ptsCols.join('')}
+    ${adj.showXtra   ? '<th class="pts-col pts-xtra">Xtra Pts</th>' : ''}
+    ${adj.showRentIn ? '<th class="pts-col pts-rentin">Rent In Pts</th>' : ''}
+    <th class="pts-col pts-total">Total Pts</th>
+  </tr></thead>`;
+}
+
+function buildResRow(r, i, yearProps, yr, y) {
+  const adj = getYearAdjCols(y);
+  const ptsCols = yearProps.map(rp => {
+    const key = rp.prop.abbr.toLowerCase();
+    const val = r.pts && r.pts[key] ? r.pts[key] : 0;
+    return `<td class="pts-col"><input type="number" min="0" value="${val||''}" placeholder="" data-res-pts="${key}" data-yr="${yr}" data-ri="${i}" style="width:60px;" onchange="recalcTotals(${yr})"></td>`;
+  });
+
+  const total = calcResTotal(r, yearProps, y);
+  const sixtyDate = r.checkin ? getSixtyOneDayMark(r.checkin) : null;
+  const sixtyStr = sixtyDate ? fmtDate(sixtyDate) : '';
+  const sixtyCls = sixtyDate ? (sixtyDate < TODAY ? 'sixty-past' : daysDiff(sixtyDate) <= 14 ? 'sixty-soon' : 'sixty-ok') : '';
+
+  const viaOpts = ['','MVC Points','MVC Week','Bonvoy','Cash','II Exchange','Other'].map(v =>
+    `<option ${r.via===v?'selected':''}>${v}</option>`).join('');
+
+  return `<tr id="res-row-${yr}-${i}">
+    <td><button class="row-del" onclick="deleteResRow(${yr},${i})" title="Delete">×</button></td>
+    <td><input type="text" class="loc-input" value="${esc(r.loc||'')}" data-res-field="loc" data-yr="${yr}" data-ri="${i}" placeholder="Resort…"></td>
+    <td><input type="text" class="res-input" value="${esc(r.resNum||'')}" data-res-field="resNum" data-yr="${yr}" data-ri="${i}" placeholder="Res #"></td>
+    <td><input type="date" class="date-input" value="${r.checkin||''}" data-res-field="checkin" data-yr="${yr}" data-ri="${i}" onchange="updateSixtyDay(this)"></td>
+    <td><input type="date" class="date-input" value="${r.checkout||''}" data-res-field="checkout" data-yr="${yr}" data-ri="${i}"></td>
+    <td class="${sixtyCls}" id="sixty-${yr}-${i}">${sixtyStr}</td>
+    <td><select class="via-input" data-res-field="via" data-yr="${yr}" data-ri="${i}">${viaOpts}</select></td>
+    ${ptsCols.join('')}
+    ${adj.showXtra   ? `<td class="pts-col"><input type="number" min="0" value="${(r.pts&&r.pts.xtra)||''}" placeholder="" data-res-pts="xtra" data-yr="${yr}" data-ri="${i}" style="width:60px;" onchange="recalcTotals(${yr})"></td>` : ''}
+    ${adj.showRentIn ? `<td class="pts-col"><input type="number" min="0" value="${(r.pts&&r.pts.rentin)||''}" placeholder="" data-res-pts="rentin" data-yr="${yr}" data-ri="${i}" style="width:60px;" onchange="recalcTotals(${yr})"></td>` : ''}
+    <td class="pts-total-col" id="rtot-${yr}-${i}">${total > 0 ? fmt(total) : ''}</td>
+  </tr>`;
+}
+
+function buildResTotals(y, yearProps) {
+  const adj = getYearAdjCols(y);
+  const rsvs = y.reservations || [];
+  const totals = {};
+  yearProps.forEach(r => { totals[r.prop.abbr.toLowerCase()] = 0; });
+  totals.xtra = 0; totals.rentin = 0; totals.total = 0;
+  rsvs.forEach(r => {
+    if (!r.pts) return;
+    yearProps.forEach(rp => { totals[rp.prop.abbr.toLowerCase()] += r.pts[rp.prop.abbr.toLowerCase()] || 0; });
+    totals.xtra   += r.pts.xtra   || 0;
+    totals.rentin += r.pts.rentin || 0;
+    totals.total  += calcResTotal(r, yearProps, y);
+  });
+  const ptsCells = yearProps.map(rp => `<td class="pts-col">${totals[rp.prop.abbr.toLowerCase()]||''}</td>`).join('');
+  return `<tfoot><tr class="totals-row" id="res-totals-${y.year}">
+    <td colspan="6"></td><td style="font-size:.72rem;color:var(--fg-sub);">TOTALS</td>
+    ${ptsCells}
+    ${adj.showXtra   ? `<td class="pts-col">${totals.xtra||''}</td>` : ''}
+    ${adj.showRentIn ? `<td class="pts-col">${totals.rentin||''}</td>` : ''}
+    <td class="pts-total-col">${totals.total||''}</td>
+  </tr></tfoot>`;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  Calculations
+// ════════════════════════════════════════════════════════════════
+function calcResTotal(r, yearProps, y) {
+  if (!r.pts) return 0;
+  const adj = y ? getYearAdjCols(y) : { showXtra: true, showRentIn: true };
+  let t = 0;
+  yearProps.forEach(rp => { t += r.pts[rp.prop.abbr.toLowerCase()] || 0; });
+  if (adj.showXtra)   t += (r.pts.xtra   || 0);
+  if (adj.showRentIn) t += (r.pts.rentin || 0);
+  return t;
+}
+
+function calcRemaining(y) {
+  const yearProps = resolveYearProps(y);
+
+  // Annual points from each property (elected weeks + direct points)
+  let total = 0;
+  yearProps.forEach(r => {
+    if (r.prop.isPoints) total += (r.prop.ptsValue||0);
+    else if (r.elected === 'yes') total += (r.prop.ptsValue||0);
+  });
+
+  // Add year-level adjustments (extra, rentIn) and deduct rentOut
+  total += (y.extra||0) + (y.rentIn||0) - (y.rentOut||0);
+
+  // Add banked points active in this year (across all properties)
+  appData.properties.forEach(prop => {
+    total += totalBankedForPropYear(prop.id, y.year);
+  });
+
+  // Deduct points that were banked OUT of this year (sent to future years)
+  appData.properties.forEach(prop => {
+    (appData.bankTransactions || []).forEach(tx => {
+      if (tx.propertyId === prop.id && tx.sourceYear === y.year) {
+        total -= (tx.remaining || 0);
+      }
+    });
+  });
+
+  // Add borrowed points received in this year (from future years)
+  appData.properties.forEach(prop => {
+    total += totalBorrowedToYear(prop.id, y.year);
+  });
+
+  // Deduct borrowed points that were taken out of this year (sent to past)
+  appData.properties.forEach(prop => {
+    total -= totalBorrowedFromYear(prop.id, y.year);
+  });
+
+  // Deduct reservation usage
+  const used = (y.reservations||[]).reduce((s,r) => s + calcResTotal(r, yearProps, y), 0);
+  return total - used;
+}
+
+function getSixtyOneDayMark(s) {
+  if (!s) return null;
+  const d = new Date(s + 'T00:00:00');
+  d.setDate(d.getDate() - 61);
+  return d;
+}
+function daysDiff(d) { return Math.ceil((d - TODAY) / 86400000); }
+
+function recalcTotals(yr) {
+  collectInlineEdits();
+  const y = appData.years.find(y => y.year === yr);
+  if (!y) return;
+  const yearProps = resolveYearProps(y);
+  (y.reservations||[]).forEach((r,i) => {
+    const el = document.getElementById(`rtot-${yr}-${i}`);
+    if (el) { const t = calcResTotal(r, yearProps, y); el.textContent = t > 0 ? fmt(t) : ''; }
+  });
+  const table = document.getElementById(`res-${yr}`);
+  if (table) { const f = table.querySelector('tfoot'); if (f) f.remove(); table.insertAdjacentHTML('beforeend', buildResTotals(y, yearProps)); }
+  refreshPortfolioTotals(yr);
+}
+
+function updateSixtyDay(input) {
+  const yr = parseInt(input.dataset.yr), ri = parseInt(input.dataset.ri);
+  const cell = document.getElementById(`sixty-${yr}-${ri}`);
+  if (!cell) return;
+  const d = getSixtyOneDayMark(input.value);
+  if (d) { cell.textContent = fmtDate(d); cell.className = d < TODAY ? 'sixty-past' : daysDiff(d) <= 14 ? 'sixty-soon' : 'sixty-ok'; }
+  else { cell.textContent = ''; cell.className = ''; }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  Inline edit collection
+// ════════════════════════════════════════════════════════════════
+function collectInlineEdits() {
+  document.querySelectorAll('[data-port-field]').forEach(el => {
+    const yr = parseInt(el.dataset.yr), pi = parseInt(el.dataset.pi);
+    const field = el.dataset.portField;
+    const y = appData.years.find(y => y.year === yr);
+    if (!y) return;
+    const yearProps = resolveYearProps(y);
+    if (!yearProps[pi]) return;
+    const propId = yearProps[pi].prop.id;
+    if (!y.propSettings) y.propSettings = {};
+    if (!y.propSettings[propId]) y.propSettings[propId] = {};
+    y.propSettings[propId][field] = el.value;
+  });
+  document.querySelectorAll('[data-yr-field]').forEach(el => {
+    const yr = parseInt(el.dataset.yr), field = el.dataset.yrField;
+    const y = appData.years.find(y => y.year === yr);
+    if (y) y[field] = el.value;
+  });
+  document.querySelectorAll('[data-res-field]').forEach(el => {
+    const yr = parseInt(el.dataset.yr), ri = parseInt(el.dataset.ri);
+    const field = el.dataset.resField;
+    const y = appData.years.find(y => y.year === yr);
+    if (!y || !y.reservations[ri]) return;
+    y.reservations[ri][field] = el.value;
+  });
+  document.querySelectorAll('[data-res-pts]').forEach(el => {
+    const yr = parseInt(el.dataset.yr), ri = parseInt(el.dataset.ri), key = el.dataset.resPts;
+    const y = appData.years.find(y => y.year === yr);
+    if (!y || !y.reservations[ri]) return;
+    if (!y.reservations[ri].pts) y.reservations[ri].pts = {};
+    y.reservations[ri].pts[key] = parseInt(el.value) || 0;
+  });
+}
+
+// ════════════════════════════════════════════════════════════════
+//  Add / delete reservations
+// ════════════════════════════════════════════════════════════════
+function addReservation(yr) {
+  collectInlineEdits();
+  const y = appData.years.find(y => y.year === yr);
+  if (!y) return;
+  if (!y.reservations) y.reservations = [];
+  y.reservations.push({ loc:'', resNum:'', checkin:'', checkout:'', via:'', pts:{}, notes:'', status:'' });
+  const tbody = document.getElementById(`res-body-${yr}`);
+  const yearProps = resolveYearProps(y);
+  if (tbody) {
+    const i = y.reservations.length - 1;
+    tbody.insertAdjacentHTML('beforeend', buildResRow(y.reservations[i], i, yearProps, yr, y));
+  }
+  const table = document.getElementById(`res-${yr}`);
+  if (table) { const f = table.querySelector('tfoot'); if (f) f.remove(); table.insertAdjacentHTML('beforeend', buildResTotals(y, yearProps)); }
+}
+
+function deleteResRow(yr, ri) {
+  collectInlineEdits();
+  const y = appData.years.find(y => y.year === yr);
+  if (!y) return;
+  y.reservations.splice(ri, 1);
+  const tbody = document.getElementById(`res-body-${yr}`);
+  const yearProps = resolveYearProps(y);
+  if (tbody) tbody.innerHTML = y.reservations.map((r,i) => buildResRow(r, i, yearProps, yr, y)).join('');
+  const table = document.getElementById(`res-${yr}`);
+  if (table) { const f = table.querySelector('tfoot'); if (f) f.remove(); table.insertAdjacentHTML('beforeend', buildResTotals(y, yearProps)); }
+  refreshPortfolioTotals(yr);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  refreshPortfolioTotals
+// ════════════════════════════════════════════════════════════════
+function refreshPortfolioTotals(yr) {
+  const y = appData.years.find(y => y.year === yr);
+  if (!y) return;
+  const yearProps = resolveYearProps(y);
+
+  yearProps.forEach((r, i) => {
+    const cell = document.getElementById(`pts-use-${yr}-${i}`);
+    if (!cell) return;
+    const avail = propAvailableInYear(r.prop, r.elected, yr);
+    if (avail === 0 && !r.prop.isPoints && r.elected !== 'yes') {
+      cell.textContent = '—';
+      cell.style.color = '';
+      cell.style.fontWeight = '';
+    } else {
+      cell.textContent = fmt(avail);
+      cell.style.color = avail < 0 ? 'var(--danger)' : avail === 0 ? 'var(--fg-muted)' : '';
+      cell.style.fontWeight = avail < 0 ? '700' : '';
+    }
+
+    // Refresh sub-rows so "x remaining of y" labels update
+    const subRowEl = document.getElementById(`port-subrows-${yr}-${i}`);
+    if (subRowEl) {
+      subRowEl.innerHTML = buildPortfolioSubRows(r.prop, r.elected, yr);
+    }
+  });
+
+  const remaining = calcRemaining(y);
+  const portTable = document.getElementById(`port-${yr}`);
+  if (portTable) {
+    const footCell = portTable.querySelector('tfoot .totals-row td.num');
+    if (footCell) {
+      footCell.textContent = fmt(remaining);
+      footCell.style.color = remaining < 0 ? 'var(--danger)' : '';
+    }
+  }
+  const tab = document.querySelector(`.year-tab[onclick="switchYear(${yr})"]`);
+  if (tab) {
+    const span = tab.querySelector('.tab-pts');
+    if (span) span.textContent = `${remaining >= 0 ? '+' : ''}${fmt(remaining)}`;
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  Portfolio Modal (global ownership)
+// ════════════════════════════════════════════════════════════════
+function openPortfolioModal() {
+  mProps = appData.properties.map(p => ({...p}));
+  if (mProps.length === 0) {
+    mProps = [{ id: uid(), name:'', abbr:'', ptsValue:0, isPoints:false }];
+  }
+  renderPortfolioModal();
+  document.getElementById('portfolio-modal').hidden = false;
+}
+
+function renderPortfolioModal() {
+  const container = document.getElementById('m-props-list');
+  container.innerHTML = mProps.map((p, i) => `
+    <div class="prop-card">
+      <div class="prop-card-header">
+        <span>
+          <span class="prop-index" style="${propColorStyle(i)}">${i+1}</span>
+          <span style="font-size:.8rem;font-weight:600;color:var(--fg-sub);">Property / Points</span>
+        </span>
+        <button class="btn btn-danger btn-sm" onclick="removeModalProp(${i})" title="Remove this property permanently">Remove</button>
+      </div>
+      <div class="field-row2">
+        <div class="field"><label>Resort / Pool Name</label>
+          <input type="text" value="${esc(p.name)}" oninput="mProps[${i}].name=this.value" placeholder="e.g. Marriott's OceanWatch Villas">
+        </div>
+        <div class="field"><label>Short Abbr (3–5 chars)</label>
+          <input type="text" value="${esc(p.abbr)}" oninput="mProps[${i}].abbr=this.value.toUpperCase().slice(0,5);this.value=mProps[${i}].abbr" placeholder="e.g. MOW" maxlength="5">
+        </div>
+      </div>
+      <div class="field-row2">
+        <div class="field"><label>Annual Points Value</label>
+          <input type="number" value="${p.ptsValue||''}" oninput="mProps[${i}].ptsValue=parseInt(this.value)||0" placeholder="e.g. 3900, if applicable">
+        </div>
+        <div class="field"><label>Type</label>
+          <select onchange="mProps[${i}].isPoints=(this.value==='points')">
+            <option value="week" ${!p.isPoints?'selected':''}>Deeded Week</option>
+            <option value="points" ${p.isPoints?'selected':''}>Abound Points</option>
+          </select>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function addModalProp() {
+  mProps.push({ id: uid(), name:'', abbr:'', ptsValue:0, isPoints:false });
+  renderPortfolioModal();
+}
+
+function removeModalProp(i) {
+  if (!confirm(`Remove "${mProps[i].name || 'this property'}" from your portfolio? This cannot be undone.`)) return;
+  mProps.splice(i, 1);
+  renderPortfolioModal();
+}
+
+function savePortfolio() {
+  for (let i = 0; i < mProps.length; i++) {
+    if (!mProps[i].name.trim()) { showToast(`Property ${i+1} needs a name`); return; }
+    if (!mProps[i].abbr.trim()) { showToast(`Property ${i+1} needs an abbreviation`); return; }
+  }
+  mProps.forEach(p => { if (!p.id) p.id = uid(); });
+  appData.properties = mProps.map(p => ({...p}));
+  // Recalculate bank expirations since ownership level may have changed
+  recalcBankExpirations();
+  closePortfolioModal();
+  render();
+  updateBenefitBadge();
+  saveData();
+  showToast('Portfolio saved');
+}
+
+function closePortfolioModal() {
+  document.getElementById('portfolio-modal').hidden = true;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  Year Settings Modal
+// ════════════════════════════════════════════════════════════════
+function openYearModal(yr) {
+  collectInlineEdits();
+  const y = appData.years.find(y => y.year === yr);
+  if (!y) return;
+  mYearIdx = appData.years.indexOf(y);
+  mYearProps = {};
+  appData.properties.forEach(p => {
+    const s = (y.propSettings && y.propSettings[p.id]) || {};
+    mYearProps[p.id] = {
+      elected: s.elected !== undefined ? s.elected : (p.isPoints ? null : 'no'),
+      usage: s.usage || (p.isPoints ? 'N/A' : 'Undecided'),
+      notes: s.notes || ''
+    };
+  });
+  document.getElementById('ym-title').textContent = `${yr} Settings`;
+  document.getElementById('ym-year-label').textContent = yr;
+  document.getElementById('ym-extra').value = y.extra || '';
+  document.getElementById('ym-rent-in').value = y.rentIn || '';
+  document.getElementById('ym-rent-out').value = y.rentOut || '';
+  renderYearModalProps();
+  document.getElementById('year-modal').hidden = false;
+}
+
+function renderYearModalProps() {
+  const container = document.getElementById('ym-props');
+  container.innerHTML = appData.properties.map((p, i) => {
+    const s = mYearProps[p.id] || {};
+    const color = propColor(i);
+    const usageOpts = p.isPoints
+      ? ['N/A']
+      : ['Undecided','Elect Points','Week (rent)','Week (use)','Week (exch)'];
+    const usageSel = usageOpts.map(o => `<option ${s.usage===o?'selected':''}>${o}</option>`).join('');
+    const electedField = p.isPoints
+      ? `<div class="field"><label>Elected?</label><input value="N/A" disabled style="background:var(--bg-row);"></div>`
+      : `<div class="field"><label>Elected?</label>
+           <select onchange="mYearProps['${p.id}'].elected=this.value">
+             <option value="yes" ${s.elected==='yes'?'selected':''}>Yes</option>
+             <option value="no" ${s.elected!=='yes'?'selected':''}>No</option>
+           </select>
+         </div>`;
+    return `<div style="border:1px solid var(--border);border-radius:6px;padding:10px;margin-bottom:8px;">
+      <div style="font-size:.8rem;font-weight:700;color:${color};margin-bottom:8px;">
+        <span class="pts-chip" style="background:${color};"></span>${esc(p.name)}
+        <span style="font-weight:400;color:var(--fg-muted);margin-left:4px;">${fmt(p.ptsValue)} pts</span>
+      </div>
+      <div class="field-row2">
+        ${electedField}
+        <div class="field"><label>Usage Option</label>
+          <select onchange="mYearProps['${p.id}'].usage=this.value">${usageSel}</select>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function saveYearSettings() {
+  const y = appData.years[mYearIdx];
+  if (!y) return;
+  y.propSettings = {};
+  appData.properties.forEach(p => {
+    y.propSettings[p.id] = { ...mYearProps[p.id] };
+  });
+  y.extra    = parseInt(document.getElementById('ym-extra').value)     || 0;
+  y.rentIn   = parseInt(document.getElementById('ym-rent-in').value)   || 0;
+  y.rentOut  = parseInt(document.getElementById('ym-rent-out').value)  || 0;
+  closeYearModal();
+  render();
+  saveData();
+}
+
+function confirmDeleteYear() {
+  const y = appData.years[mYearIdx];
+  if (!y) return;
+  if (!confirm(`Delete ${y.year} and all its reservations? This cannot be undone.`)) return;
+  appData.years.splice(mYearIdx, 1);
+  if (activeYear === y.year) activeYear = null;
+  closeYearModal();
+  render();
+  saveData();
+  showToast(`${y.year} deleted`);
+}
+
+function closeYearModal() {
+  document.getElementById('year-modal').hidden = true;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  Add Year Modal
+// ════════════════════════════════════════════════════════════════
+function openAddYearModal() {
+  document.getElementById('ay-year').value = new Date().getFullYear() + 1;
+  document.getElementById('addyear-modal').hidden = false;
+}
+
+function saveAddYear() {
+  const yr = parseInt(document.getElementById('ay-year').value);
+  if (!yr || yr < 2000 || yr > 2040) { showToast('Enter a valid year'); return; }
+  if (appData.years.find(y => y.year === yr)) { showToast('Year already exists'); return; }
+  if (appData.properties.length === 0) { showToast('Add your portfolio first'); return; }
+  appData.years.push({ year: yr, propSettings: {}, extra:0, rentIn:0, rentOut:0, reservations:[] });
+  document.getElementById('addyear-modal').hidden = true;
+  activeYear = yr;
+  render();
+  saveData();
+}
+
+// Ensure a year exists (for auto-creation by bank/borrow)
+function ensureYear(yr) {
+  if (!appData.years.find(y => y.year === yr)) {
+    appData.years.push({ year: yr, propSettings: {}, extra:0, rentIn:0, rentOut:0, reservations:[] });
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  Bank Points Modal
+// ════════════════════════════════════════════════════════════════
+function openBankModal(propId, yr) {
+  collectInlineEdits();
+  const prop = appData.properties.find(p => p.id === propId);
+  if (!prop) return;
+  const y = appData.years.find(y => y.year === yr);
+  if (!y) return;
+
+  const yearProps = resolveYearProps(y);
+  const rp = yearProps.find(r => r.prop.id === propId);
+  const elected = rp ? rp.elected : null;
+  const avail = propAvailableInYear(prop, elected, yr);
+
+  mBankPropId = propId;
+  mBankYear = yr;
+
+  const levelName = getCurrentLevelName();
+  const expDate = calcBankExpirationDate(yr, levelName);
+  const expFormatted = new Date(expDate + 'T00:00:00').toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'});
+
+  document.getElementById('bk-prop-name').value = prop.name;
+  document.getElementById('bk-available').value = fmt(avail);
+  document.getElementById('bk-amount').value = '';
+  document.getElementById('bk-expiry-display').value = `${expFormatted} (${levelName} level)`;
+  const msg = document.getElementById('bk-val-msg');
+  msg.textContent = ''; msg.classList.remove('show');
+
+  document.getElementById('bank-modal').hidden = false;
+  setTimeout(() => document.getElementById('bk-amount').focus(), 100);
+}
+
+function closeBankModal() {
+  document.getElementById('bank-modal').hidden = true;
+  mBankPropId = null;
+  mBankYear = null;
+}
+
+function validateBankAmount() {
+  const prop = appData.properties.find(p => p.id === mBankPropId);
+  if (!prop || mBankYear === null) return true;
+  const y = appData.years.find(y => y.year === mBankYear);
+  if (!y) return true;
+  const yearProps = resolveYearProps(y);
+  const rp = yearProps.find(r => r.prop.id === mBankPropId);
+  const elected = rp ? rp.elected : null;
+  const avail = propAvailableInYear(prop, elected, mBankYear);
+
+  const val = parseInt(document.getElementById('bk-amount').value) || 0;
+  const msg = document.getElementById('bk-val-msg');
+
+  if (val < 0) { msg.textContent = 'Amount cannot be negative.'; msg.classList.add('show'); return false; }
+  if (!Number.isInteger(val) || document.getElementById('bk-amount').value.includes('.')) {
+    msg.textContent = 'Amount must be a whole number.'; msg.classList.add('show'); return false;
+  }
+  if (val > avail) { msg.textContent = `Cannot exceed available points (${fmt(avail)}).`; msg.classList.add('show'); return false; }
+  msg.textContent = ''; msg.classList.remove('show');
+  return true;
+}
+
+function saveBankPoints() {
+  if (!validateBankAmount()) return;
+  const amount = parseInt(document.getElementById('bk-amount').value) || 0;
+  if (amount <= 0) { showToast('Enter a positive number of points to bank'); return; }
+
+  const levelName = getCurrentLevelName();
+  const expDate = calcBankExpirationDate(mBankYear, levelName);
+
+  // Create bank transaction
+  const tx = {
+    id: uid(),
+    propertyId: mBankPropId,
+    sourceYear: mBankYear,
+    amount: amount,
+    remaining: amount,
+    expirationDate: expDate
+  };
+  if (!appData.bankTransactions) appData.bankTransactions = [];
+  appData.bankTransactions.push(tx);
+
+  // Auto-create required future years
+  const activeYrs = bankTxActiveYears(tx);
+  activeYrs.forEach(yr => ensureYear(yr));
+
+  closeBankModal();
+  render();
+  saveData();
+  showToast(`${fmt(amount)} points banked — expires ${new Date(expDate + 'T00:00:00').toLocaleDateString('en-US', {month:'short', year:'numeric'})}`);
+}
+
+function deleteBankTx(txId) {
+  if (!confirm('Remove this banked points transaction?')) return;
+  appData.bankTransactions = (appData.bankTransactions || []).filter(tx => tx.id !== txId);
+  render();
+  saveData();
+  showToast('Banked transaction removed');
+}
+
+// ════════════════════════════════════════════════════════════════
+//  Borrow Points Modal
+// ════════════════════════════════════════════════════════════════
+function openBorrowModal(propId, yr) {
+  collectInlineEdits();
+  const prop = appData.properties.find(p => p.id === propId);
+  if (!prop) return;
+  const y = appData.years.find(y => y.year === yr);
+  if (!y) return;
+
+  const yearProps = resolveYearProps(y);
+  const rp = yearProps.find(r => r.prop.id === propId);
+  const elected = rp ? rp.elected : null;
+  const avail = propAvailableInYear(prop, elected, yr);
+
+  mBorrowPropId = propId;
+  mBorrowYear = yr;
+
+  document.getElementById('br-prop-name').value = prop.name;
+  document.getElementById('br-available').value = fmt(avail);
+  document.getElementById('br-amount').value = '';
+  document.getElementById('br-dest-year').value = yr - 1;
+  const msg = document.getElementById('br-val-msg');
+  msg.textContent = ''; msg.classList.remove('show');
+
+  document.getElementById('borrow-modal').hidden = false;
+  setTimeout(() => document.getElementById('br-amount').focus(), 100);
+}
+
+function closeBorrowModal() {
+  document.getElementById('borrow-modal').hidden = true;
+  mBorrowPropId = null;
+  mBorrowYear = null;
+}
+
+function validateBorrowAmount() {
+  const prop = appData.properties.find(p => p.id === mBorrowPropId);
+  if (!prop || mBorrowYear === null) return true;
+  const y = appData.years.find(y => y.year === mBorrowYear);
+  if (!y) return true;
+  const yearProps = resolveYearProps(y);
+  const rp = yearProps.find(r => r.prop.id === mBorrowPropId);
+  const elected = rp ? rp.elected : null;
+  const avail = propAvailableInYear(prop, elected, mBorrowYear);
+
+  const val = parseInt(document.getElementById('br-amount').value) || 0;
+  const msg = document.getElementById('br-val-msg');
+
+  if (val < 0) { msg.textContent = 'Amount cannot be negative.'; msg.classList.add('show'); return false; }
+  if (!Number.isInteger(val) || document.getElementById('br-amount').value.includes('.')) {
+    msg.textContent = 'Amount must be a whole number.'; msg.classList.add('show'); return false;
+  }
+  if (val > avail) { msg.textContent = `Cannot exceed available points (${fmt(avail)}).`; msg.classList.add('show'); return false; }
+  msg.textContent = ''; msg.classList.remove('show');
+  return true;
+}
+
+function saveBorrowPoints() {
+  if (!validateBorrowAmount()) return;
+  const amount = parseInt(document.getElementById('br-amount').value) || 0;
+  if (amount <= 0) { showToast('Enter a positive number of points to borrow'); return; }
+
+  const targetYear = mBorrowYear - 1;
+
+  // Create borrow transaction
+  const tx = {
+    id: uid(),
+    propertyId: mBorrowPropId,
+    sourceYear: mBorrowYear,
+    targetYear: targetYear,
+    amount: amount,
+    remaining: amount
+  };
+  if (!appData.borrowTransactions) appData.borrowTransactions = [];
+  appData.borrowTransactions.push(tx);
+
+  // Auto-create target year if needed
+  ensureYear(targetYear);
+
+  closeBorrowModal();
+  render();
+  saveData();
+  showToast(`${fmt(amount)} points borrowed into ${targetYear}`);
+}
+
+function deleteBorrowTx(txId) {
+  if (!confirm('Remove this borrowed points transaction?')) return;
+  appData.borrowTransactions = (appData.borrowTransactions || []).filter(tx => tx.id !== txId);
+  render();
+  saveData();
+  showToast('Borrow transaction removed');
+}
+
+// ════════════════════════════════════════════════════════════════
+//  Inline change handlers
+// ════════════════════════════════════════════════════════════════
+function onElectedChange(sel) {
+  const yr = parseInt(sel.dataset.yr), pi = parseInt(sel.dataset.pi);
+  const usageSel = document.getElementById(`usage-sel-${yr}-${pi}`);
+  if (!usageSel) return;
+  if (sel.value === 'yes') {
+    usageSel.value = 'Elect Points';
+  } else {
+    if (usageSel.value === 'Elect Points') usageSel.value = 'Undecided';
+  }
+  collectInlineEdits();
+  refreshPortfolioTotals(yr);
+}
+
+function onUsageChange(sel) {
+  const yr = parseInt(sel.dataset.yr), pi = parseInt(sel.dataset.pi);
+  const electedSel = document.querySelector(`[data-port-field="elected"][data-yr="${yr}"][data-pi="${pi}"]`);
+  if (!electedSel) return;
+  if (sel.value === 'Elect Points') {
+    electedSel.value = 'yes';
+  } else {
+    if (electedSel.value === 'yes') electedSel.value = 'no';
+  }
+  collectInlineEdits();
+  refreshPortfolioTotals(yr);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  Benefit badge
+// ════════════════════════════════════════════════════════════════
+function updateBenefitBadge() {
+  const totalPts = appData.properties.reduce((s, p) => s + (p.ptsValue||0), 0);
+  const badge = document.getElementById('benefit-badge');
+  if (!badge) return;
+  if (appData.properties.length === 0) { badge.hidden = true; return; }
+  const level = BENEFIT_LEVELS.find(l => totalPts >= l.min);
+  const levelName = level ? level.name : 'Owner';
+  badge.textContent = `Ownership Level: ${levelName}`;
+  badge.hidden = false;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  Helpers
+// ════════════════════════════════════════════════════════════════
+function uid() { return Math.random().toString(36).slice(2,10) + Date.now().toString(36); }
+function esc(s) {
+  if (s == null) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function fmt(n) { return Number(n||0).toLocaleString(); }
+function fmtDate(d) {
+  if (!d) return '';
+  return d.toLocaleDateString('en-US', {month:'numeric',day:'numeric',year:'numeric'});
+}
+
+// ════════════════════════════════════════════════════════════════
+//  Export / Import / Notice
+// ════════════════════════════════════════════════════════════════
+async function exportData() {
+  try {
+    const json = JSON.stringify(appData, null, 2);
+    const date = new Date().toISOString().slice(0,10);
+    const filename = `mvc-plan-backup-${date}.json`;
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('Backup exported');
+  } catch(e) {
+    showToast('Export failed');
+  }
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (!parsed.properties || !parsed.years) throw new Error('Invalid format');
+      if (!confirm('This will replace all current data with the imported file. Continue?')) {
+        event.target.value = '';
+        return;
+      }
+      appData = parsed;
+      // Ensure new arrays exist for migrated data
+      if (!appData.bankTransactions) appData.bankTransactions = [];
+      if (!appData.borrowTransactions) appData.borrowTransactions = [];
+      saveData();
+      render();
+      updateBenefitBadge();
+      showToast('Data imported successfully');
+    } catch(err) {
+      showToast('Import failed — invalid file');
+    }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function openHelpModal() {
+  document.getElementById('help-modal').hidden = false;
+}
+
+function dismissNotice() {
+  try { localStorage.setItem('mvc_notice_seen', '1'); } catch(e) {}
+  document.getElementById('notice-modal').hidden = true;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  Ownership Benefits Modal
+// ════════════════════════════════════════════════════════════════
+const OWNERSHIP_BENEFITS = {
+  "Owner": [
+    ["13-Month Booking Window", "5+ nights"],
+    ["12-Month Booking Window", "5+ nights"],
+    ["10-Month Booking Window", "1+ night"],
+    ["Luxury Resorts Booking Window", "1+ night (6-months ahead)"],
+    ["Last-Minute Club Points Reservation Discount", "N/A"],
+    ["Vacation Club Rental Discount", "25%"],
+    ["Banking Club Points before the end of your Use Year", "6 months for 1 year"],
+    ["Club Points Election Window (for following year)", "September 30"],
+    ["Redeem Club Points for Maintenance Fee Credit (500 increments)", "N/A"],
+    ["Club Points in a Holding Account for late cancellations", "60 days"]
+  ],
+  "Select": [
+    ["13-Month Booking Window", "3+ nights"],
+    ["12-Month Booking Window", "3+ nights"],
+    ["10-Month Booking Window", "1+ night"],
+    ["Luxury Resorts Booking Window", "1+ night (6-months ahead)"],
+    ["Last-Minute Club Points Reservation Discount", "25% (30 days)"],
+    ["Vacation Club Rental Discount", "25%"],
+    ["Banking Club Points before the end of your Use Year", "6 months for 1 year"],
+    ["Club Points Election Window (for following year)", "September 30"],
+    ["Redeem Club Points for Maintenance Fee Credit (500 increments)", "$125 every other year"],
+    ["Club Points in a Holding Account for late cancellations", "60 days"]
+  ],
+  "Executive": [
+    ["13-Month Booking Window", "1+ night"],
+    ["12-Month Booking Window", "1+ night"],
+    ["10-Month Booking Window", "1+ night"],
+    ["Luxury Resorts Booking Window", "1+ night"],
+    ["Last-Minute Club Points Reservation Discount", "30% (30 days)"],
+    ["Vacation Club Rental Discount", "30%"],
+    ["Banking Club Points before the end of your Use Year", "4 months for 1 year"],
+    ["Club Points Election Window (for following year)", "September 30"],
+    ["Redeem Club Points for Maintenance Fee Credit (500 increments)", "$140 every other year"],
+    ["Club Points in a Holding Account for late cancellations", "60 days"]
+  ],
+  "Presidential": [
+    ["13-Month Booking Window", "1+ night"],
+    ["12-Month Booking Window", "1+ night"],
+    ["10-Month Booking Window", "1+ night"],
+    ["Luxury Resorts Booking Window", "1+ night"],
+    ["Last-Minute Club Points Reservation Discount", "35% (60 days)"],
+    ["Vacation Club Rental Discount", "35%"],
+    ["Banking Club Points before the end of your Use Year", "4 months for 1.5 years"],
+    ["Club Points Election Window (for following year)", "October 31"],
+    ["Redeem Club Points for Maintenance Fee Credit (500 increments)", "$155 every other year"],
+    ["Club Points in a Holding Account for late cancellations", "60 days"]
+  ],
+  "Chairman's Club": [
+    ["13-Month Booking Window", "1+ night"],
+    ["12-Month Booking Window", "1+ night"],
+    ["10-Month Booking Window", "1+ night"],
+    ["Luxury Resorts Booking Window", "1+ night"],
+    ["Last-Minute Club Points Reservation Discount", "40% (60 days)"],
+    ["Vacation Club Rental Discount", "40%"],
+    ["Banking Club Points before the end of your Use Year", "2 months for 2 years"],
+    ["Club Points Election Window (for following year)", "October 31"],
+    ["Redeem Club Points for Maintenance Fee Credit (500 increments)", "$170 every other year"],
+    ["Club Points in a Holding Account for late cancellations", "60 days"]
+  ],
+  "Reserve": [
+    ["13-Month Booking Window", "1+ night"],
+    ["12-Month Booking Window", "1+ night"],
+    ["10-Month Booking Window", "1+ night"],
+    ["Luxury Resorts Booking Window", "1+ night"],
+    ["Last-Minute Club Points Reservation Discount", "45% (60 days)"],
+    ["Vacation Club Rental Discount", "45%"],
+    ["Banking Club Points before the end of your Use Year", "1 month for 2 years"],
+    ["Club Points Election Window (for following year)", "November 30"],
+    ["Redeem Club Points for Maintenance Fee Credit (500 increments)", "$185 every year"],
+    ["Club Points in a Holding Account for late cancellations", "90 days"]
+  ],
+  "Pinnacle": [
+    ["13-Month Booking Window", "1+ night"],
+    ["12-Month Booking Window", "1+ night"],
+    ["10-Month Booking Window", "1+ night"],
+    ["Luxury Resorts Booking Window", "1+ night"],
+    ["Last-Minute Club Points Reservation Discount", "50% (60 days)"],
+    ["Vacation Club Rental Discount", "50%"],
+    ["Banking Club Points before the end of your Use Year", "14 days for 2 years"],
+    ["Club Points Election Window (for following year)", "November 30"],
+    ["Redeem Club Points for Maintenance Fee Credit (500 increments)", "$200 every year"],
+    ["Club Points in a Holding Account for late cancellations", "120 days"]
+  ]
+};
+
+function renderBenefitsModal() {
+  const totalPts = appData.properties.reduce((s, p) => s + (p.ptsValue||0), 0);
+  const level = (BENEFIT_LEVELS.find(l => totalPts >= l.min) || { name: 'Owner' }).name;
+  const benefits = OWNERSHIP_BENEFITS[level] || [];
+  const rows = benefits.map((b, i) => `
+    <tr style="background:${i % 2 === 0 ? 'var(--bg-row)' : 'var(--bg-row-alt)'};">
+      <td style="padding:9px 12px;border-bottom:1px solid var(--border-lt);font-size:.85rem;">${esc(b[0])}</td>
+      <td style="padding:9px 12px;border-bottom:1px solid var(--border-lt);font-size:.85rem;font-weight:600;color:var(--accent);white-space:nowrap;">${esc(b[1])}</td>
+    </tr>`).join('');
+  document.getElementById('benefits-modal-body').innerHTML = `
+    <p style="font-size:.88rem;color:var(--fg-sub);margin-bottom:16px;">
+      Current Ownership Level: <strong style="color:var(--fg);">${esc(level)}</strong>
+    </p>
+    <table style="width:100%;border-collapse:collapse;border:1px solid var(--border);border-radius:var(--r);overflow:hidden;">
+      <thead>
+        <tr style="background:var(--accent-lt);">
+          <th style="padding:9px 12px;text-align:left;font-size:.8rem;font-weight:600;color:var(--accent-dk);border-bottom:1px solid var(--border);">Benefit</th>
+          <th style="padding:9px 12px;text-align:left;font-size:.8rem;font-weight:600;color:var(--accent-dk);border-bottom:1px solid var(--border);white-space:nowrap;">Benefit Details</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <p style="font-size:.8rem;color:var(--fg-muted);margin-top:14px;line-height:1.5;">
+      Note: There are additional owner benefits not listed here, login to your account to get all benefit info.
+    </p>`;
+}
+
+function openBenefitsModal() {
+  renderBenefitsModal();
+  document.getElementById('benefits-modal').hidden = false;
+}
+
+function closeBenefitsModal() {
+  document.getElementById('benefits-modal').hidden = true;
+}
+</script>

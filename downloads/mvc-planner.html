@@ -1212,12 +1212,12 @@ function buildResRow(r, i, yearProps, yr, y) {
 
   return `<tr id="res-row-${yr}-${i}">
     <td><button class="row-del" onclick="deleteResRow(${yr},${i})" title="Delete">×</button></td>
-    <td><input type="text" class="loc-input" value="${esc(r.loc||'')}" data-res-field="loc" data-yr="${yr}" data-ri="${i}" placeholder="Resort…"></td>
-    <td><input type="text" class="res-input" value="${esc(r.resNum||'')}" data-res-field="resNum" data-yr="${yr}" data-ri="${i}" placeholder="Res #"></td>
-    <td><input type="date" class="date-input" value="${r.checkin||''}" data-res-field="checkin" data-yr="${yr}" data-ri="${i}" onchange="updateSixtyDay(this)"></td>
-    <td><input type="date" class="date-input" value="${r.checkout||''}" data-res-field="checkout" data-yr="${yr}" data-ri="${i}"></td>
+    <td><input type="text" class="loc-input" value="${esc(r.loc||'')}" data-res-field="loc" data-yr="${yr}" data-ri="${i}" placeholder="Resort…" onchange="autoSaveRes(${yr})"></td>
+    <td><input type="text" class="res-input" value="${esc(r.resNum||'')}" data-res-field="resNum" data-yr="${yr}" data-ri="${i}" placeholder="Res #" onchange="autoSaveRes(${yr})"></td>
+    <td><input type="date" class="date-input" value="${r.checkin||''}" data-res-field="checkin" data-yr="${yr}" data-ri="${i}" onchange="updateSixtyDay(this);autoSaveRes(${yr})"></td>
+    <td><input type="date" class="date-input" value="${r.checkout||''}" data-res-field="checkout" data-yr="${yr}" data-ri="${i}" onchange="autoSaveRes(${yr})"></td>
     <td class="${sixtyCls}" id="sixty-${yr}-${i}">${sixtyStr}</td>
-    <td><select class="via-input" data-res-field="via" data-yr="${yr}" data-ri="${i}">${viaOpts}</select></td>
+    <td><select class="via-input" data-res-field="via" data-yr="${yr}" data-ri="${i}" onchange="autoSaveRes(${yr})">${viaOpts}</select></td>
     ${ptsCols.join('')}
     ${adj.showXtra   ? `<td class="pts-col"><input type="number" min="0" value="${(r.pts&&r.pts.xtra)||''}" placeholder="" data-res-pts="xtra" data-yr="${yr}" data-ri="${i}" style="width:60px;" onchange="recalcTotals(${yr})"></td>` : ''}
     ${adj.showRentIn ? `<td class="pts-col"><input type="number" min="0" value="${(r.pts&&r.pts.rentin)||''}" placeholder="" data-res-pts="rentin" data-yr="${yr}" data-ri="${i}" style="width:60px;" onchange="recalcTotals(${yr})"></td>` : ''}
@@ -1311,6 +1311,12 @@ function getSixtyOneDayMark(s) {
 }
 function daysDiff(d) { return Math.ceil((d - TODAY) / 86400000); }
 
+function autoSaveRes(yr) {
+  collectInlineEdits();
+  saveData();
+  refreshPortfolioTotals(yr);
+}
+
 function recalcTotals(yr) {
   collectInlineEdits();
   const y = appData.years.find(y => y.year === yr);
@@ -1323,6 +1329,7 @@ function recalcTotals(yr) {
   const table = document.getElementById(`res-${yr}`);
   if (table) { const f = table.querySelector('tfoot'); if (f) f.remove(); table.insertAdjacentHTML('beforeend', buildResTotals(y, yearProps)); }
   refreshPortfolioTotals(yr);
+  saveData();
 }
 
 function updateSixtyDay(input) {
@@ -1401,6 +1408,7 @@ function deleteResRow(yr, ri) {
   const table = document.getElementById(`res-${yr}`);
   if (table) { const f = table.querySelector('tfoot'); if (f) f.remove(); table.insertAdjacentHTML('beforeend', buildResTotals(y, yearProps)); }
   refreshPortfolioTotals(yr);
+  saveData();
 }
 
 // ════════════════════════════════════════════════════════════════

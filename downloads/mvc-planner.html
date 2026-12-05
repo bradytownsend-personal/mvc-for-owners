@@ -345,6 +345,34 @@ select option { background: var(--bg-card); }
     </p>
     <div id="m-props-list"></div>
     <button class="btn btn-ghost btn-sm" onclick="addModalProp()" style="margin-bottom:4px;">+ Add property / points</button>
+
+    <!-- Ownership Level Override -->
+    <div class="modal-section-label" style="margin-top:16px;">Ownership Level Badge</div>
+    <div class="field-row2" style="margin-bottom:8px;">
+      <div class="field">
+        <label>Ownership Level Source</label>
+        <select id="m-override-source" onchange="onOverrideSourceChange(this.value)">
+          <option value="auto">Automatic (Based on Points)</option>
+          <option value="manual">Manual Override</option>
+        </select>
+      </div>
+      <div class="field" id="m-override-level-wrap" style="display:none;">
+        <label>Ownership Level</label>
+        <select id="m-override-level">
+          <option>Owner</option>
+          <option>Select</option>
+          <option>Executive</option>
+          <option>Presidential</option>
+          <option>Chairman's Club</option>
+          <option>Reserve</option>
+          <option>Pinnacle</option>
+        </select>
+      </div>
+    </div>
+    <p id="m-override-hint" style="font-size:.8rem;color:var(--fg-muted);line-height:1.5;margin-bottom:12px;display:none;">
+      Use only when Marriott Vacation Club has granted you an ownership level that differs from current point requirements. This setting affects ownership-level benefits and banking expiration calculations.
+    </p>
+
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closePortfolioModal()">Cancel</button>
       <button class="btn btn-primary" onclick="savePortfolio()">Save Portfolio</button>
@@ -516,6 +544,22 @@ select option { background: var(--bg-card); }
       <tr style="background:var(--bg-row);"><td style="padding:4px 8px;font-weight:600;">Pinnacle</td><td style="padding:4px 8px;color:var(--fg-sub);">50,000+ pts</td></tr>
     </table>
 
+    <p style="font-size:.82rem;font-weight:600;color:var(--fg-sub);margin-bottom:4px;">Ownership Level Override</p>
+    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:4px;">
+      Some Marriott Vacation Club owners have grandfathered benefit levels that no longer match the current point thresholds above. If MVC has confirmed you receive a higher benefit tier than your points would indicate, you can configure a manual override through <strong>My Portfolio</strong>.
+    </p>
+    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:4px;">
+      When an override is active, it affects:
+    </p>
+    <ul style="font-size:.85rem;color:var(--fg-sub);line-height:1.8;margin:0 0 4px 20px;">
+      <li>The ownership level badge in the header</li>
+      <li>The Ownership Level Benefits display</li>
+      <li>Banking expiration date calculations</li>
+    </ul>
+    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:12px;">
+      Most owners should leave this set to <strong>Automatic</strong>.
+    </p>
+
     <div class="modal-section-label">Export &amp; Import</div>
     <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
       Your data is stored in this browser only. <strong>Export</strong> saves a backup JSON file to your computer. <strong>Import</strong> restores from a previously exported file — note this will replace all current data.
@@ -631,7 +675,7 @@ select option { background: var(--bg-card); }
 //    }]
 //  }
 // ════════════════════════════════════════════════════════════════
-let appData = { properties: [], years: [], bankTransactions: [], borrowTransactions: [] };
+let appData = { properties: [], years: [], bankTransactions: [], borrowTransactions: [], ownershipLevelOverrideEnabled: false, ownershipLevelOverride: null };
 let activeYear = null;
 const TODAY = new Date();
 let toastTimer;
@@ -673,6 +717,9 @@ const BANKING_RULES = {
 };
 
 function getCurrentLevelName() {
+  if (appData.ownershipLevelOverrideEnabled && appData.ownershipLevelOverride) {
+    return appData.ownershipLevelOverride;
+  }
   const totalPts = appData.properties.reduce((s, p) => s + (p.ptsValue||0), 0);
   const level = BENEFIT_LEVELS.find(l => totalPts >= l.min);
   return level ? level.name : 'Owner';
@@ -719,9 +766,11 @@ function recalcBankExpirations() {
 (() => {
   const loaded = loadData();
   if (!loaded) { appData = { properties: [], years: [], bankTransactions: [], borrowTransactions: [] }; }
-  // Ensure new arrays exist for migrated data
+  // Ensure new arrays/fields exist for migrated data
   if (!appData.bankTransactions) appData.bankTransactions = [];
   if (!appData.borrowTransactions) appData.borrowTransactions = [];
+  if (appData.ownershipLevelOverrideEnabled === undefined) appData.ownershipLevelOverrideEnabled = false;
+  if (appData.ownershipLevelOverride === undefined) appData.ownershipLevelOverride = null;
   render();
   updateBenefitBadge();
   try {
@@ -1465,6 +1514,21 @@ function openPortfolioModal() {
     mProps = [{ id: uid(), name:'', abbr:'', ptsValue:0, isPoints:false }];
   }
   renderPortfolioModal();
+  // Populate override controls
+  const srcEl = document.getElementById('m-override-source');
+  const lvlEl = document.getElementById('m-override-level');
+  const lvlWrap = document.getElementById('m-override-level-wrap');
+  const hint = document.getElementById('m-override-hint');
+  const isManual = appData.ownershipLevelOverrideEnabled && appData.ownershipLevelOverride;
+  srcEl.value = isManual ? 'manual' : 'auto';
+  if (isManual) {
+    lvlEl.value = appData.ownershipLevelOverride;
+    lvlWrap.style.display = '';
+    hint.style.display = '';
+  } else {
+    lvlWrap.style.display = 'none';
+    hint.style.display = 'none';
+  }
   document.getElementById('portfolio-modal').hidden = false;
 }
 
@@ -1501,6 +1565,33 @@ function renderPortfolioModal() {
     </div>`).join('');
 }
 
+function onOverrideSourceChange(val) {
+  const lvlWrap = document.getElementById('m-override-level-wrap');
+  const hint = document.getElementById('m-override-hint');
+  if (val === 'manual') {
+    const proceed = confirm(
+      'Ownership Level Override\n\n' +
+      'This feature is intended for grandfathered or special ownership situations where your MVC benefit level differs from the standard point requirements.\n\n' +
+      'The selected level will be used for:\n' +
+      '  • Ownership Level badge display\n' +
+      '  • Ownership benefits information\n' +
+      '  • Banking expiration calculations\n\n' +
+      'If you are unsure, leave this setting on Automatic.\n\nProceed?'
+    );
+    if (!proceed) {
+      document.getElementById('m-override-source').value = 'auto';
+      lvlWrap.style.display = 'none';
+      hint.style.display = 'none';
+      return;
+    }
+    lvlWrap.style.display = '';
+    hint.style.display = '';
+  } else {
+    lvlWrap.style.display = 'none';
+    hint.style.display = 'none';
+  }
+}
+
 function addModalProp() {
   mProps.push({ id: uid(), name:'', abbr:'', ptsValue:0, isPoints:false });
   renderPortfolioModal();
@@ -1519,6 +1610,11 @@ function savePortfolio() {
   }
   mProps.forEach(p => { if (!p.id) p.id = uid(); });
   appData.properties = mProps.map(p => ({...p}));
+  // Save override settings
+  const srcEl = document.getElementById('m-override-source');
+  const lvlEl = document.getElementById('m-override-level');
+  appData.ownershipLevelOverrideEnabled = srcEl && srcEl.value === 'manual';
+  appData.ownershipLevelOverride = (srcEl && srcEl.value === 'manual' && lvlEl) ? lvlEl.value : null;
   // Recalculate bank expirations since ownership level may have changed
   recalcBankExpirations();
   closePortfolioModal();
@@ -1876,10 +1972,10 @@ function updateBenefitBadge() {
   const totalPts = appData.properties.reduce((s, p) => s + (p.ptsValue||0), 0);
   const badge = document.getElementById('benefit-badge');
   if (!badge) return;
-  if (appData.properties.length === 0) { badge.hidden = true; return; }
-  const level = BENEFIT_LEVELS.find(l => totalPts >= l.min);
-  const levelName = level ? level.name : 'Owner';
-  badge.textContent = `Ownership Level: ${levelName}`;
+  const isOverride = appData.ownershipLevelOverrideEnabled && appData.ownershipLevelOverride;
+  if (!isOverride && (appData.properties.length === 0 || totalPts === 0)) { badge.hidden = true; return; }
+  const levelName = getCurrentLevelName();
+  badge.textContent = isOverride ? `Ownership Level: ${levelName} (Override)` : `Ownership Level: ${levelName}`;
   badge.hidden = false;
 }
 
@@ -1929,9 +2025,11 @@ function importData(event) {
         return;
       }
       appData = parsed;
-      // Ensure new arrays exist for migrated data
+      // Ensure new arrays/fields exist for migrated data
       if (!appData.bankTransactions) appData.bankTransactions = [];
       if (!appData.borrowTransactions) appData.borrowTransactions = [];
+      if (appData.ownershipLevelOverrideEnabled === undefined) appData.ownershipLevelOverrideEnabled = false;
+      if (appData.ownershipLevelOverride === undefined) appData.ownershipLevelOverride = null;
       saveData();
       render();
       updateBenefitBadge();
@@ -2050,18 +2148,22 @@ const OWNERSHIP_BENEFITS = {
 };
 
 function renderBenefitsModal() {
-  const totalPts = appData.properties.reduce((s, p) => s + (p.ptsValue||0), 0);
-  const level = (BENEFIT_LEVELS.find(l => totalPts >= l.min) || { name: 'Owner' }).name;
+  const level = getCurrentLevelName();
+  const isOverride = appData.ownershipLevelOverrideEnabled && appData.ownershipLevelOverride;
   const benefits = OWNERSHIP_BENEFITS[level] || [];
   const rows = benefits.map((b, i) => `
     <tr style="background:${i % 2 === 0 ? 'var(--bg-row)' : 'var(--bg-row-alt)'};">
       <td style="padding:9px 12px;border-bottom:1px solid var(--border-lt);font-size:.85rem;">${esc(b[0])}</td>
       <td style="padding:9px 12px;border-bottom:1px solid var(--border-lt);font-size:.85rem;font-weight:600;color:var(--accent);white-space:nowrap;">${esc(b[1])}</td>
     </tr>`).join('');
+  const overrideNote = isOverride
+    ? `<p style="font-size:.8rem;color:var(--amber);background:var(--amber-lt);border-radius:var(--r);padding:6px 10px;margin-top:-8px;margin-bottom:14px;">Using manually overridden ownership level.</p>`
+    : '';
   document.getElementById('benefits-modal-body').innerHTML = `
-    <p style="font-size:.88rem;color:var(--fg-sub);margin-bottom:16px;">
-      Current Ownership Level: <strong style="color:var(--fg);">${esc(level)}</strong>
+    <p style="font-size:.88rem;color:var(--fg-sub);margin-bottom:${isOverride ? '8px' : '16px'};">
+      Current Ownership Level: <strong style="color:var(--fg);">${esc(level)}</strong>${isOverride ? ' <span style="font-size:.78rem;color:var(--amber);">(Override)</span>' : ''}
     </p>
+    ${overrideNote}
     <table style="width:100%;border-collapse:collapse;border:1px solid var(--border);border-radius:var(--r);overflow:hidden;">
       <thead>
         <tr style="background:var(--accent-lt);">

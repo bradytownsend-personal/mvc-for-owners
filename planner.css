@@ -4,6 +4,7 @@ main > section:first-of-type { padding-top: 0; }
 
 .download-box{display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:22px 28px;background:var(--sand-light);border:1px solid var(--sand);border-left:6px solid var(--lagoon-bright);border-radius:12px}
 .download-box h2{margin:0 0 4px;font-size:1.4rem}
+.download-box .version{font-family:var(--font-mono);font-size:.8em;font-weight:500;color:var(--brick);white-space:nowrap}
 .download-box p{margin:0;max-width:60ch}
 
 .planner-step,.planner-step:nth-child(odd),.planner-step:nth-child(even){display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:28px;align-items:center;padding:20px 0;border-top:1px solid var(--sand)}

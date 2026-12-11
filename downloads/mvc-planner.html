@@ -104,6 +104,16 @@ body {
   overflow-x: auto; scrollbar-width: none;
 }
 .year-tabs-wrap::-webkit-scrollbar { display: none; }
+.sticky-top { position: sticky; top: 0; z-index: 50; }
+
+/* Collapsible year sections */
+.section-head { cursor: pointer; }
+.section-head:hover .section-chevron { color: var(--accent); }
+.section-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
+.section-head.is-collapsed { padding-bottom: 12px !important; }
+.section-title { display: inline-flex; align-items: center; gap: 8px; user-select: none; }
+.section-chevron { display: inline-block; width: 12px; font-size: .72rem; color: var(--fg-muted); transition: color .15s; }
+.section-body.is-hidden { display: none; }
 .year-tabs { display: flex; gap: 0; min-width: max-content; }
 .year-tab {
   padding: 11px 18px; border: none; background: none;
@@ -324,6 +334,27 @@ select option { background: var(--bg-card); }
 }
 .tip:hover::after { opacity: 1; }
 
+/* Finances */
+.fin-type { display:inline-block; font-size:.68rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding:2px 8px; border-radius:20px; white-space:nowrap; }
+.fin-type-expense { color:var(--danger); background:var(--danger-lt); }
+.fin-type-income  { color:var(--good);   background:var(--good-lt); }
+.res-table td .fin-type-select { width:110px; }
+.fin-type-cell { display:flex; align-items:center; gap:6px; flex-wrap:nowrap; }
+.res-table td .fin-name-input  { min-width:150px; }
+.res-table td .fin-amt-input   { width:100px; }
+.res-table td .fin-date-input  { width:135px; }
+.fin-paid {
+  width:22px; height:22px; border-radius:50%; border:2px solid var(--border);
+  background:transparent; color:#fff; font-size:.72rem; font-weight:700; line-height:1;
+  display:inline-flex; align-items:center; justify-content:center; cursor:pointer; padding:0;
+  transition:background .15s, border-color .15s;
+}
+.fin-paid:hover { border-color:var(--good); }
+.fin-paid.on { background:var(--good); border-color:var(--good); }
+.fin-total-row td { background:var(--bg-row); }
+.fin-net-pos { color:var(--good) !important; }
+.fin-net-neg { color:var(--danger) !important; }
+
 /* validation message */
 .val-msg { font-size: .8rem; color: var(--danger); margin-top: 4px; display: none; }
 .val-msg.show { display: block; }
@@ -485,24 +516,34 @@ select option { background: var(--bg-card); }
       Click <strong>My Portfolio</strong> to add your MVC ownership — deeded weeks and/or Abound points. Your portfolio carries forward automatically to every planning year. Provide a Resort name or description you will understand, or a name for your points. Include a short name, such as Interval code. If a week is enrolled in Abound, enter the number of points you receive when elected, otherwise keep that field blank.
     </p>
     <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
-      Once your portfolio is set up, click <strong>+ Year</strong> to add a planning year. Then open <strong>Year Settings</strong> on each year tab to configure how your points are used that year.
+      Once your portfolio is set up, click <strong>+ Year</strong> to add a planning year.
     </p>
 
     <div class="modal-section-label">Portfolio — Property Types</div>
     <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
-      <strong>Abound Points</strong> — a points-based ownership. Enter the annual points value you own. These are not related to Deeded Week election.
+      <strong>Abound Points</strong> — a points-based ownership. Enter the annual points value you own. These are not related to Deeded Week election. If you own multiple points contracts, we recommend using the same portfolio groupings you see in your MVC owners page.
     </p>
     <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
       <strong>Deeded Week</strong> — a traditional week ownership. A week at a specific resort each year that you own.
     </p>
 
     <div class="modal-section-label">Year Settings — Elected &amp; Usage Option</div>
+    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:4px;">
+      You can make these changes directly in your yearly Portfolio view without having to go into Year Settings for points election and usage options.
+    </p>
     <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
       <strong>Elected (Yes/No)</strong> — whether you are electing a deeded week into the Abound points program for that year. Setting Elected to Yes automatically sets Usage Option to "Elect Points", and vice versa.
     </p>
-    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
-      <strong>Usage Option</strong> — how you plan to use the property that year: Undecided, Elect Points, Week (use), Week (rent), or Week (exch).
+    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:4px;">
+      <strong>Usage Option</strong> — how you plan to use the property that year (this is for Deeded Weeks only):
     </p>
+    <ul style="font-size:.85rem;color:var(--fg-sub);line-height:1.8;margin:0 0 4px 20px;">
+      <li><strong>Undecided</strong> - you are still figuring out what to do with your week.</li>
+      <li><strong>Elect Points</strong> - you have elected points in lieu of your week.</li>
+      <li><strong>Week (use)</strong> - you plan to/have booked as a week and use it yourself.</li>
+      <li><strong>Week (rent)</strong> - you plan to/have booked as a week and rent it to someone else.</li>
+      <li><strong>Week (exch)</strong> - you plan to/have submitted this week for exchange.</li>
+    </ul>
 
     <div class="modal-section-label">Year Settings — Points Adjustments</div>
     <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:4px;">
@@ -516,7 +557,7 @@ select option { background: var(--bg-card); }
 
     <div class="modal-section-label">Banking &amp; Borrowing Points</div>
     <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
-      Use the <strong>Bank</strong> and <strong>Borrow</strong> buttons on each ownership row in the Portfolio table to manage banking and borrowing per property. Banking moves points from the current year to future years. Borrowing pulls next year's points into the current year. Expiration dates are automatically calculated based on your ownership level.
+      Use the <strong>Bank</strong> and <strong>Borrow</strong> buttons on each ownership row in the Portfolio table to manage banking and borrowing per property. Banking moves points from the current year to future year(s). Borrowing pulls next year's points into the current year. Expiration dates are automatically calculated based on your ownership level.
     </p>
 
     <div class="modal-section-label">Reservations</div>
@@ -528,6 +569,20 @@ select option { background: var(--bg-card); }
     </p>
     <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
       <strong>Booked Via</strong> — how the reservation was made: MVC Points, MVC Week, Interval International (II), also include other stays if desired.
+    </p>
+
+    <div class="modal-section-label">Finances</div>
+    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
+      Track the money tied to your MVC ownership for each year. Maintenance fees are created automatically from each ownership in your portfolio. Abound Club Dues are added when you own points (Abound Points, or a Deeded Week with a points value). Rental Income items are created when a week's Usage Option is set to <strong>Week (rent)</strong>, and removed when it changes.
+    </p>
+    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
+      Add your own items with <strong>+ Add Expense/Income</strong>, choosing Expense or Income and entering a name, amount, due date and notes. Automatic items cannot be deleted, but their amount, due date, notes and paid status are yours to fill in.
+    </p>
+    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
+      Due dates help you track invoices, and the circle in <strong>Paid?</strong> marks an item as paid. <strong>Net Amount</strong> shows the expected yearly financial impact: Total Income minus Total Expenses.
+    </p>
+    <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
+      Maintenance fee invoices are generally issued in October or November for the upcoming usage year.
     </p>
 
     <div class="modal-section-label">Benefit Level Badge</div>
@@ -573,10 +628,10 @@ select option { background: var(--bg-card); }
 
     <div class="modal-section-label">WHERE TO KEEP THIS FILE</div>
     <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
-      You can keep this file anywhere on your computer, but keep it in a location you will remember.  You can also create a bookmark to this file once you open it the first time to make it easy.  If you store this file on a cloud drive of yours, such as a OneDrive or a GoogleDrive, you can open from there and it will always be available to you, even on your phone.
+      You can keep this file anywhere on your computer, but keep it in a location you will remember. You can also create a bookmark to this file once you open it the first time to make it easy. If you store this file on a cloud drive of yours, such as a OneDrive or a GoogleDrive, you can open from there and it will always be available to you, even on your phone.
     </p>
 
-    <div class="modal-section-label">Questions, Comments &amp; Requests</div>
+    <div class="modal-section-label">QUESTIONS, COMMENTS &amp; REQUESTS</div>
     <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:4px;">
       Have a question, found a bug, or want to suggest a feature? Reach out at:
     </p>
@@ -633,6 +688,7 @@ select option { background: var(--bg-card); }
   </div>
 </div>
 
+<div class="sticky-top">
 <header class="app-header">
   <h1>MVC Planning</h1>
   <span id="benefit-badge" hidden onclick="openBenefitsModal()" style="font-size:.78rem;background:rgba(255,255,255,.18);border-radius:20px;padding:3px 10px;letter-spacing:.04em;font-weight:600;cursor:pointer;transition:background .15s;" onmouseenter="this.style.background='rgba(255,255,255,.30)'" onmouseleave="this.style.background='rgba(255,255,255,.18)'"></span>
@@ -649,6 +705,7 @@ select option { background: var(--bg-card); }
 
 <div class="year-tabs-wrap">
   <div class="year-tabs" id="year-tabs"></div>
+</div>
 </div>
 
 <div class="main" id="panels-container"></div>
@@ -771,6 +828,8 @@ function recalcBankExpirations() {
   if (!appData.borrowTransactions) appData.borrowTransactions = [];
   if (appData.ownershipLevelOverrideEnabled === undefined) appData.ownershipLevelOverrideEnabled = false;
   if (appData.ownershipLevelOverride === undefined) appData.ownershipLevelOverride = null;
+  if (normalizeSectionState()) saveData();
+  activeYear = pickInitialYear();
   render();
   updateBenefitBadge();
   try {
@@ -808,6 +867,7 @@ function saveAll() {
 //  Render
 // ════════════════════════════════════════════════════════════════
 function render() {
+  syncAllFinances();
   const container = document.getElementById('panels-container');
   const tabsEl = document.getElementById('year-tabs');
 
@@ -828,7 +888,8 @@ function render() {
     activeYear = years.length ? years[0].year : null;
   }
 
-  tabsEl.innerHTML = years.map(y => {
+  // Tabs display oldest to newest; the sort above (newest first) still drives the fallback year and panel order.
+  tabsEl.innerHTML = years.slice().reverse().map(y => {
     const rem = calcRemaining(y);
     return `<button class="year-tab ${y.year === activeYear ? 'active' : ''}" onclick="switchYear(${y.year})">${y.year}<span class="tab-pts">${rem >= 0 ? '+' : ''}${fmt(rem)}</span></button>`;
   }).join('') + `<button class="year-tab" onclick="openAddYearModal()" style="color:var(--fg-muted);font-size:.82rem;">＋</button>`;
@@ -851,6 +912,15 @@ function render() {
     container.appendChild(panel);
     requestAnimationFrame(() => refreshPortfolioTotals(y.year));
   });
+}
+
+// Pick the year to open on load: current calendar year if it exists, else the latest year.
+function pickInitialYear() {
+  const years = appData.years || [];
+  if (!years.length) return null;
+  const current = TODAY.getFullYear();
+  if (years.find(y => y.year === current)) return current;
+  return years.slice().sort((a, b) => b.year - a.year)[0].year;
 }
 
 function switchYear(yr) {
@@ -987,24 +1057,111 @@ function propAvailableInYear(prop, elected, yr) {
 // ════════════════════════════════════════════════════════════════
 //  Year panel builder
 // ════════════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════════
+//  Collapsible year sections
+//  State lives in appData.sectionState[year][sectionKey] (true = expanded).
+//  Missing entries count as expanded, so older saved data needs no change.
+// ════════════════════════════════════════════════════════════════
+function sectionKeys() { return ['portfolio', 'reservations', 'finances']; }
+
+function isSectionOpen(yr, key) {
+  const st = appData.sectionState && appData.sectionState[String(yr)];
+  return !(st && st[key] === false);
+}
+
+// Fill in explicit true/false for every year and section. Returns true if anything changed.
+function normalizeSectionState() {
+  let changed = false;
+  if (!appData.sectionState || typeof appData.sectionState !== 'object') {
+    appData.sectionState = {};
+    changed = true;
+  }
+  (appData.years || []).forEach(y => {
+    const k = String(y.year);
+    const st = appData.sectionState[k] || {};
+    sectionKeys().forEach(key => {
+      if (typeof st[key] !== 'boolean') { st[key] = true; changed = true; }
+    });
+    appData.sectionState[k] = st;
+  });
+  return changed;
+}
+
+function sectionHeadAttrs(yr, key) {
+  const open = isSectionOpen(yr, key);
+  return `class="section-head${open ? '' : ' is-collapsed'}" data-section-toggle="${key}" data-yr="${yr}" role="button" tabindex="0" aria-expanded="${open}"`;
+}
+
+function sectionBodyAttrs(yr, key) {
+  return `class="section-body${isSectionOpen(yr, key) ? '' : ' is-hidden'}" data-section-body="${key}" data-yr="${yr}"`;
+}
+
+function sectionTitle(yr, key, label) {
+  const open = isSectionOpen(yr, key);
+  return `<span class="section-title"><span class="section-chevron" aria-hidden="true">${open ? '▼' : '▶'}</span><span style="font-family:'DM Serif Display',Georgia,serif;font-size:1rem;">${yr} ${label}</span></span>`;
+}
+
+// Flip one section and update only its header and body in place (no re-render,
+// so inputs and cursor positions are untouched).
+function toggleSection(yr, key) {
+  if (!sectionKeys().includes(key)) return;
+  if (!appData.sectionState) appData.sectionState = {};
+  const k = String(yr);
+  const st = appData.sectionState[k] || {};
+  sectionKeys().forEach(s => { if (typeof st[s] !== 'boolean') st[s] = true; });
+  st[key] = !st[key];
+  appData.sectionState[k] = st;
+  saveData();
+
+  const open = st[key];
+  const head = document.querySelector(`[data-section-toggle="${key}"][data-yr="${yr}"]`);
+  const body = document.querySelector(`[data-section-body="${key}"][data-yr="${yr}"]`);
+  if (head) {
+    head.classList.toggle('is-collapsed', !open);
+    head.setAttribute('aria-expanded', String(open));
+    const chev = head.querySelector('.section-chevron');
+    if (chev) chev.textContent = open ? '▼' : '▶';
+  }
+  if (body) body.classList.toggle('is-hidden', !open);
+}
+
+// Clicks on the header toggle the section, except when they land on a control
+// (Edit Ownership, Year Settings, Add Reservation, Add Expense/Income, etc.).
+document.addEventListener('click', e => {
+  if (e.target.closest('button, a, input, select, textarea, label')) return;
+  const head = e.target.closest('[data-section-toggle]');
+  if (head) toggleSection(Number(head.dataset.yr), head.dataset.sectionToggle);
+});
+
+// Keyboard: Enter or Space on a focused header toggles it.
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  if (e.target.closest('button, a, input, select, textarea, label')) return;
+  const head = e.target.closest('[data-section-toggle]');
+  if (!head || head !== e.target) return;
+  e.preventDefault();
+  toggleSection(Number(head.dataset.yr), head.dataset.sectionToggle);
+});
+
 function buildYearPanel(y) {
   const div = document.createElement('div');
   div.className = 'year-panel';
 
   const yearProps = resolveYearProps(y);
   const remaining = calcRemaining(y);
+  const yr = y.year;
 
   div.innerHTML = `
     <div class="card">
-      <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px 0;flex-wrap:wrap;gap:8px;">
-        <span style="font-family:'DM Serif Display',Georgia,serif;font-size:1rem;">${y.year} Portfolio</span>
+      <div ${sectionHeadAttrs(yr, 'portfolio')} style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px 0;flex-wrap:wrap;gap:8px;">
+        ${sectionTitle(yr, 'portfolio', 'Portfolio')}
         <div style="display:flex;gap:8px;">
           <button class="btn btn-ghost btn-sm" onclick="openPortfolioModal()">Edit Ownership</button>
-          <button class="btn btn-ghost btn-sm" onclick="openYearModal(${y.year})">Year Settings</button>
+          <button class="btn btn-ghost btn-sm" onclick="openYearModal(${yr})">Year Settings</button>
         </div>
       </div>
-      <div style="overflow-x:auto;">
-        <table class="portfolio-table" id="port-${y.year}">
+      <div ${sectionBodyAttrs(yr, 'portfolio')} style="overflow-x:auto;">
+        <table class="portfolio-table" id="port-${yr}">
           <thead><tr>
             <th>Property</th>
             <th class="num">Annual Pts</th>
@@ -1015,7 +1172,7 @@ function buildYearPanel(y) {
             <th>Actions</th>
           </tr></thead>
           <tbody>
-            ${yearProps.map((r,i) => buildPortfolioRow(r, i, y.year, y)).join('')}
+            ${yearProps.map((r,i) => buildPortfolioRow(r, i, yr, y)).join('')}
             ${buildExtraRows(y)}
           </tbody>
           <tfoot>
@@ -1031,20 +1188,23 @@ function buildYearPanel(y) {
     </div>
 
     <div class="card">
-      <div style="padding:12px 16px 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-        <span style="font-family:'DM Serif Display',Georgia,serif;font-size:1rem;">Reservations / Activity</span>
-        <button class="btn btn-primary btn-sm" onclick="addReservation(${y.year})">+ Add Reservation</button>
+      <div ${sectionHeadAttrs(yr, 'reservations')} style="padding:12px 16px 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        ${sectionTitle(yr, 'reservations', 'Reservations / Activity')}
+        <button class="btn btn-primary btn-sm" onclick="addReservation(${yr})">+ Add Reservation</button>
       </div>
-      <div class="res-table-wrap" style="margin-top:8px;">
-        <table class="res-table" id="res-${y.year}">
-          ${buildResHeaders(yearProps, y)}
-          <tbody id="res-body-${y.year}">
-            ${(y.reservations||[]).map((r,i) => buildResRow(r, i, yearProps, y.year, y)).join('')}
-          </tbody>
-          ${buildResTotals(y, yearProps)}
-        </table>
+      <div ${sectionBodyAttrs(yr, 'reservations')}>
+        <div class="res-table-wrap" style="margin-top:8px;">
+          <table class="res-table" id="res-${yr}">
+            ${buildResHeaders(yearProps, y)}
+            <tbody id="res-body-${yr}">
+              ${(y.reservations||[]).map((r,i) => buildResRow(r, i, yearProps, yr, y)).join('')}
+            </tbody>
+            ${buildResTotals(y, yearProps)}
+          </table>
+        </div>
       </div>
     </div>
+    ${buildFinanceSection(y)}
   `;
   return div;
 }
@@ -1425,6 +1585,7 @@ function collectInlineEdits() {
     if (!y.reservations[ri].pts) y.reservations[ri].pts = {};
     y.reservations[ri].pts[key] = parseInt(el.value) || 0;
   });
+  syncAllFinances();
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -1730,7 +1891,7 @@ function saveAddYear() {
   if (!yr || yr < 2000 || yr > 2040) { showToast('Enter a valid year'); return; }
   if (appData.years.find(y => y.year === yr)) { showToast('Year already exists'); return; }
   if (appData.properties.length === 0) { showToast('Add your portfolio first'); return; }
-  appData.years.push({ year: yr, propSettings: {}, extra:0, rentIn:0, rentOut:0, reservations:[] });
+  appData.years.push({ year: yr, propSettings: {}, extra:0, rentIn:0, rentOut:0, reservations:[], finances:[] });
   document.getElementById('addyear-modal').hidden = true;
   activeYear = yr;
   render();
@@ -1740,7 +1901,7 @@ function saveAddYear() {
 // Ensure a year exists (for auto-creation by bank/borrow)
 function ensureYear(yr) {
   if (!appData.years.find(y => y.year === yr)) {
-    appData.years.push({ year: yr, propSettings: {}, extra:0, rentIn:0, rentOut:0, reservations:[] });
+    appData.years.push({ year: yr, propSettings: {}, extra:0, rentIn:0, rentOut:0, reservations:[], finances:[] });
   }
 }
 
@@ -1963,6 +2124,7 @@ function onUsageChange(sel) {
   }
   collectInlineEdits();
   refreshPortfolioTotals(yr);
+  refreshFinanceSection(yr);
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -1982,6 +2144,217 @@ function updateBenefitBadge() {
 // ════════════════════════════════════════════════════════════════
 //  Helpers
 // ════════════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════════
+//  Finances — yearly expenses & income
+// ════════════════════════════════════════════════════════════════
+function finRank(f) {
+  const rank = { 'portfolio-auto': 0, 'abound-auto': 1, 'rental-auto': 2, 'manual': 3 };
+  return (f.sourceType in rank) ? rank[f.sourceType] : 3;
+}
+function sortedFinances(y) { return (y.finances || []).slice().sort((a, b) => finRank(a) - finRank(b)); }
+
+// Auto-managed items a year should contain, derived from portfolio + Usage Option
+function desiredAutoFinances(y) {
+  const out = [];
+  appData.properties.forEach(p => {
+    out.push({ id: `fin-maint-${p.id}`, sourceType: 'portfolio-auto', linkedPropertyId: p.id, type: 'expense', name: p.name || 'Unnamed ownership' });
+  });
+  const hasPoints = appData.properties.some(p => p.isPoints || (p.ptsValue || 0) > 0);
+  if (hasPoints) out.push({ id: 'fin-abound', sourceType: 'abound-auto', linkedPropertyId: null, type: 'expense', name: 'Abound Club Dues' });
+  appData.properties.forEach(p => {
+    const s = (y.propSettings && y.propSettings[p.id]) || {};
+    if (!p.isPoints && s.usage === 'Week (rent)') {
+      out.push({ id: `fin-rent-${p.id}`, sourceType: 'rental-auto', linkedPropertyId: p.id, type: 'income', name: `Rental Income – ${p.name || 'Unnamed ownership'}` });
+    }
+  });
+  return out;
+}
+
+// Bring one year's auto items in line with the portfolio. Never touches
+// amount, dueDate, notes or paid on existing items; labels follow renames.
+function syncFinances(y) {
+  let changed = false;
+  if (!Array.isArray(y.finances)) { y.finances = []; changed = true; }
+  const fins = y.finances;
+  const desired = desiredAutoFinances(y);
+  const keep = new Set(desired.map(d => d.id));
+  for (let i = fins.length - 1; i >= 0; i--) {
+    const f = fins[i];
+    if (f.sourceType !== 'manual' && !keep.has(f.id)) { fins.splice(i, 1); changed = true; }
+  }
+  desired.forEach(d => {
+    const ex = fins.find(f => f.id === d.id);
+    if (!ex) {
+      fins.push({ id: d.id, sourceType: d.sourceType, linkedPropertyId: d.linkedPropertyId, type: d.type, name: d.name, amount: null, dueDate: '', notes: '', paid: false });
+      changed = true;
+      return;
+    }
+    ['sourceType', 'linkedPropertyId', 'type', 'name'].forEach(k => {
+      if (ex[k] !== d[k]) { ex[k] = d[k]; changed = true; }
+    });
+  });
+  return changed;
+}
+
+function syncAllFinances() {
+  let changed = false;
+  (appData.years || []).forEach(y => { if (syncFinances(y)) changed = true; });
+  if (changed) saveData();
+}
+
+function calcFinTotals(y) {
+  let expense = 0, income = 0;
+  (y.finances || []).forEach(f => {
+    const a = Number(f.amount) || 0;
+    if (f.type === 'income') income += a; else expense += a;
+  });
+  return { expense, income, net: income - expense };
+}
+
+function fmtMoney(n) {
+  const v = Number(n) || 0;
+  const body = Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (v < 0 ? '-' : '') + '$' + body;
+}
+
+function buildFinanceSection(y) {
+  const yr = y.year;
+  return `
+    <div class="card">
+      <div ${sectionHeadAttrs(yr, 'finances')} style="padding:12px 16px 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        ${sectionTitle(yr, 'finances', 'Finances')}
+        <button class="btn btn-primary btn-sm" onclick="addFinanceItem(${yr})">+ Add Expense/Income</button>
+      </div>
+      <div ${sectionBodyAttrs(yr, 'finances')}>
+        <p style="font-size:.8rem;color:var(--fg-sub);padding:8px 16px 0;line-height:1.5;">Maintenance fee invoices are typically released during October or November for the upcoming year.</p>
+        <div class="res-table-wrap" style="margin-top:8px;">
+          <table class="res-table" id="fin-${yr}" style="min-width:760px;">
+            <thead><tr>
+              <th>Type</th>
+              <th style="min-width:150px;">Item</th>
+              <th class="pts-col">$</th>
+              <th>Due Date</th>
+              <th style="min-width:160px;">Notes</th>
+              <th style="text-align:center;">Paid?</th>
+              <th></th>
+            </tr></thead>
+            <tbody id="fin-body-${yr}">${buildFinRows(y)}</tbody>
+            <tfoot id="fin-totals-${yr}">${buildFinTotals(y)}</tfoot>
+          </table>
+        </div>
+      </div>
+    </div>`;
+}
+
+function buildFinRows(y) {
+  const items = sortedFinances(y);
+  if (!items.length) {
+    return `<tr><td colspan="7" style="text-align:center;color:var(--fg-muted);padding:16px;">No finance items yet.</td></tr>`;
+  }
+  return items.map(f => buildFinRow(f, y.year)).join('');
+}
+
+function buildFinRow(f, yr) {
+  const auto = f.sourceType !== 'manual';
+  const isExp = f.type !== 'income';
+  const badge = `<span class="fin-type ${isExp ? 'fin-type-expense' : 'fin-type-income'}">${isExp ? 'Expense' : 'Income'}</span>`;
+  const typeCell = auto
+    ? badge
+    : `<div class="fin-type-cell">${badge}<select class="fin-type-select" onchange="updateFinField(${yr},'${f.id}','type',this.value)">
+         <option value="expense" ${isExp ? 'selected' : ''}>Expense</option>
+         <option value="income" ${!isExp ? 'selected' : ''}>Income</option>
+       </select></div>`;
+  const nameCell = auto
+    ? `<span style="font-weight:500;">${esc(f.name)}</span>`
+    : `<input type="text" class="fin-name-input" value="${esc(f.name)}" placeholder="Name…" onchange="updateFinField(${yr},'${f.id}','name',this.value)">`;
+  const amt = f.amount == null ? '' : Number(f.amount).toFixed(2);
+  const delCell = auto ? '' : `<button class="row-del" onclick="deleteFinanceItem(${yr},'${f.id}')" title="Delete">×</button>`;
+  return `<tr>
+    <td>${typeCell}</td>
+    <td>${nameCell}</td>
+    <td class="pts-col"><span style="display:inline-flex;align-items:center;gap:3px;"><span style="color:var(--fg-sub);font-weight:500;">$</span><input type="number" min="0" step="0.01" class="fin-amt-input" value="${amt}" placeholder="0.00" oninput="updateFinField(${yr},'${f.id}','amount',this.value)"></span></td>
+    <td><input type="date" class="fin-date-input" value="${esc(f.dueDate || '')}" onchange="updateFinField(${yr},'${f.id}','dueDate',this.value)"></td>
+    <td><input type="text" class="notes-input" value="${esc(f.notes || '')}" placeholder="Notes…" onchange="updateFinField(${yr},'${f.id}','notes',this.value)"></td>
+    <td style="text-align:center;"><button class="fin-paid ${f.paid ? 'on' : ''}" onclick="toggleFinPaid(${yr},'${f.id}')" title="${f.paid ? 'Paid' : 'Mark as paid'}" aria-pressed="${f.paid ? 'true' : 'false'}">${f.paid ? '✓' : ''}</button></td>
+    <td>${delCell}</td>
+  </tr>`;
+}
+
+function buildFinTotals(y) {
+  const t = calcFinTotals(y);
+  const netCls = t.net > 0 ? 'fin-net-pos' : (t.net < 0 ? 'fin-net-neg' : '');
+  return `
+    <tr class="fin-total-row"><td></td><td style="font-weight:600;color:var(--fg-sub);">Total Expenses</td><td class="pts-col">${fmtMoney(t.expense)}</td><td colspan="4"></td></tr>
+    <tr class="fin-total-row"><td></td><td style="font-weight:600;color:var(--fg-sub);">Total Income</td><td class="pts-col">${fmtMoney(t.income)}</td><td colspan="4"></td></tr>
+    <tr class="totals-row"><td></td><td>Net Amount</td><td class="pts-col ${netCls}">${fmtMoney(t.net)}</td><td colspan="4"></td></tr>`;
+}
+
+function refreshFinanceSection(yr) {
+  const y = appData.years.find(y => y.year === yr);
+  if (!y) return;
+  const body = document.getElementById(`fin-body-${yr}`);
+  const foot = document.getElementById(`fin-totals-${yr}`);
+  if (body) body.innerHTML = buildFinRows(y);
+  if (foot) foot.innerHTML = buildFinTotals(y);
+}
+
+function refreshFinanceTotals(yr) {
+  const y = appData.years.find(y => y.year === yr);
+  if (!y) return;
+  const foot = document.getElementById(`fin-totals-${yr}`);
+  if (foot) foot.innerHTML = buildFinTotals(y);
+}
+
+function updateFinField(yr, finId, field, value) {
+  const y = appData.years.find(y => y.year === yr);
+  const f = y && (y.finances || []).find(x => x.id === finId);
+  if (!f) return;
+  if (f.sourceType !== 'manual' && (field === 'type' || field === 'name')) return;
+  if (field === 'amount') {
+    const n = parseFloat(value);
+    f.amount = (value === '' || isNaN(n)) ? null : n;
+    saveData();
+    refreshFinanceTotals(yr);
+    return;
+  }
+  if (field === 'type') {
+    f.type = value === 'income' ? 'income' : 'expense';
+    saveData();
+    refreshFinanceSection(yr);
+    return;
+  }
+  f[field] = value;
+  saveData();
+}
+
+function toggleFinPaid(yr, finId) {
+  const y = appData.years.find(y => y.year === yr);
+  const f = y && (y.finances || []).find(x => x.id === finId);
+  if (!f) return;
+  f.paid = !f.paid;
+  saveData();
+  refreshFinanceSection(yr);
+}
+
+function addFinanceItem(yr) {
+  const y = appData.years.find(y => y.year === yr);
+  if (!y) return;
+  if (!Array.isArray(y.finances)) y.finances = [];
+  y.finances.push({ id: uid(), sourceType: 'manual', linkedPropertyId: null, type: 'expense', name: '', amount: null, dueDate: '', notes: '', paid: false });
+  saveData();
+  refreshFinanceSection(yr);
+  const inp = document.querySelector(`#fin-body-${yr} tr:last-child .fin-name-input`);
+  if (inp) inp.focus();
+}
+
+function deleteFinanceItem(yr, finId) {
+  const y = appData.years.find(y => y.year === yr);
+  if (!y) return;
+  y.finances = (y.finances || []).filter(f => !(f.id === finId && f.sourceType === 'manual'));
+  saveData();
+  refreshFinanceSection(yr);
+}
+
 function uid() { return Math.random().toString(36).slice(2,10) + Date.now().toString(36); }
 function esc(s) {
   if (s == null) return '';
@@ -2025,6 +2398,7 @@ function importData(event) {
         return;
       }
       appData = parsed;
+      normalizeSectionState();
       // Ensure new arrays/fields exist for migrated data
       if (!appData.bankTransactions) appData.bankTransactions = [];
       if (!appData.borrowTransactions) appData.borrowTransactions = [];

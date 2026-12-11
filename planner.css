@@ -1,12 +1,26 @@
-.download-box{display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:28px 32px;background:var(--sand-light);border:1px solid var(--sand);border-left:6px solid var(--lagoon-bright);border-radius:12px}
-.download-box h2{margin:0 0 6px}
+/* Planner page: tighter spacing */
+main > section:not(.page-hero) { padding: 40px 0; }
+main > section:first-of-type { padding-top: 0; }
+
+.download-box{display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:22px 28px;background:var(--sand-light);border:1px solid var(--sand);border-left:6px solid var(--lagoon-bright);border-radius:12px}
+.download-box h2{margin:0 0 4px;font-size:1.4rem}
 .download-box p{margin:0;max-width:60ch}
-.planner-step,.planner-step:nth-child(even){display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding:28px 0;border-top:1px solid var(--sand)}
-.planner-step:first-of-type{border-top:0}
+
+.planner-step,.planner-step:nth-child(odd),.planner-step:nth-child(even){display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:28px;align-items:center;padding:20px 0;border-top:1px solid var(--sand)}
+.planner-step:first-of-type{border-top:0;padding-top:0}
 .step-num{display:inline-block;font-family:var(--font-mono);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--brick)}
-.planner-step h3{margin:.2em 0 .4em}
+.planner-step h3{margin:0 0 4px}
 .planner-step p{margin:0;max-width:70ch}
-.step-shot{margin:0}
+.step-shot{margin:0;max-width:none}
 .step-shot img{display:block;width:100%;height:auto;border:1px solid var(--sand);border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.08)}
-.shot-2 img,.shot-5 img{max-width:560px}
-@media(max-width:600px){.download-box{padding:20px}}
+.shot-2 img,.shot-6 img{max-width:480px}
+
+.prose h2{margin-top:0}
+.prose ul{margin:0 0 12px;padding-left:20px}
+.prose li{margin-bottom:4px}
+
+@media(max-width:600px){.download-box{padding:18px}}
+
+.planner-step:nth-child(even) .step-text{order:0}
+.planner-step:nth-child(even) .step-shot{order:0}
+@media(max-width:800px){.planner-step,.planner-step:nth-child(odd),.planner-step:nth-child(even){grid-template-columns:minmax(0,1fr);gap:10px}}

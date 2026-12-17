@@ -293,6 +293,15 @@ select option { background: var(--bg-card); }
 }
 .field input:focus, .field select:focus { border-color: var(--accent); }
 .field input[readonly] { background: var(--bg-row); color: var(--fg-muted); cursor: default; }
+.field input.invalid, .field select.invalid { border-color: var(--danger); }
+.field textarea { width: 100%; background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: 6px; padding: 8px 10px; font-size: .9rem; font-family: inherit;
+  color: var(--fg); outline: none; resize: vertical; min-height: 96px; }
+.field textarea:focus { border-color: var(--accent); }
+.field input[data-rm-pts]:disabled { background: var(--bg-row); color: var(--fg-muted); cursor: not-allowed; opacity: .6; }
+.pts-note { font-size:.8rem; color:var(--fg-muted); line-height:1.5; margin-top:8px; }
+.pts-note.warn { color:var(--danger); }
+.field select:disabled, .field input:disabled, .field input[readonly].locked { opacity: .75; cursor: default; }
 .field-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .field-row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
 .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap; }
@@ -407,6 +416,129 @@ select option { background: var(--bg-card); }
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closePortfolioModal()">Cancel</button>
       <button class="btn btn-primary" onclick="savePortfolio()">Save Portfolio</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reservation Modal (Add & Edit share this dialog) -->
+<div class="modal-bg" id="res-modal" hidden>
+  <div class="modal" style="max-width:620px;">
+    <h3 id="rm-title">Add Reservation</h3>
+
+    <div class="modal-section-label">Reservation Details</div>
+    <div class="field-row2">
+      <div class="field">
+        <label>Location</label>
+        <input type="text" id="rm-loc" placeholder="Resort…">
+      </div>
+      <div class="field">
+        <label>Reservation Number</label>
+        <input type="text" id="rm-resnum" placeholder="Res #">
+      </div>
+    </div>
+    <div class="field-row2">
+      <div class="field">
+        <label>Check-In Date</label>
+        <input type="date" id="rm-checkin">
+      </div>
+      <div class="field">
+        <label>Check-Out Date</label>
+        <input type="date" id="rm-checkout">
+      </div>
+    </div>
+    <div class="field">
+      <label>Booked Via</label>
+      <select id="rm-via" onchange="onResViaChange(this)">
+        <option value="">—</option>
+        <option value="MVC Points">MVC Points</option>
+        <option value="MVC Week">MVC Week</option>
+        <option value="Bonvoy">Bonvoy</option>
+        <option value="Cash">Cash</option>
+        <option value="II Exchange">II Exchange</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+
+    <div class="modal-section-label">Points Allocation</div>
+    <div class="field-row3" id="rm-points"></div>
+    <p class="pts-note" id="rm-pts-msg" hidden>Points allocation is only available for reservations booked via MVC Points.</p>
+    <p class="pts-note warn" id="rm-pts-warn" hidden>This reservation is not booked via MVC Points but has points allocated. Saving will clear them.</p>
+
+    <div class="modal-section-label">Reservation Summary</div>
+    <div class="field">
+      <label>Total Points</label>
+      <input type="text" id="rm-total" readonly value="0">
+    </div>
+
+    <div class="val-msg" id="rm-val-msg"></div>
+
+    <div id="rm-danger" hidden>
+      <div class="modal-section-label" style="color:var(--danger);border-color:var(--danger-lt);">Danger zone</div>
+      <button class="btn btn-danger btn-sm" onclick="deleteReservationFromModal()">Delete Reservation</button>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeResModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveReservation()">Save Reservation</button>
+    </div>
+  </div>
+</div>
+
+<!-- Finance Modal (Add & Edit share this dialog) -->
+<div class="modal-bg" id="fin-modal" hidden>
+  <div class="modal" style="max-width:560px;">
+    <h3 id="fm-title">Add Expense / Income</h3>
+
+    <div class="modal-section-label">Item Details</div>
+    <div class="field-row2">
+      <div class="field">
+        <label>Type</label>
+        <select id="fm-type">
+          <option value="">Select…</option>
+          <option value="expense">Expense</option>
+          <option value="income">Income</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Name</label>
+        <input type="text" id="fm-name" placeholder="Name…">
+      </div>
+    </div>
+    <div class="field-row2">
+      <div class="field">
+        <label>Amount ($)</label>
+        <input type="number" id="fm-amount" min="0" step="0.01" inputmode="decimal" placeholder="0.00">
+      </div>
+      <div class="field">
+        <label>Due Date</label>
+        <input type="date" id="fm-due">
+      </div>
+    </div>
+
+    <div class="modal-section-label">Notes</div>
+    <div class="field">
+      <textarea id="fm-notes" rows="4" placeholder="Notes…"></textarea>
+    </div>
+
+    <div class="modal-section-label">Status</div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:.9rem;cursor:pointer;">
+      <input type="checkbox" id="fm-paid" style="width:16px;height:16px;"> Paid
+    </label>
+
+    <p id="fm-auto-note" hidden style="font-size:.8rem;color:var(--fg-muted);margin-top:12px;line-height:1.5;">
+      System-generated item. Type and Name are set by planner logic. Amount, Due Date, Notes and Paid status are yours to fill in.
+    </p>
+
+    <div class="val-msg" id="fm-val-msg"></div>
+
+    <div id="fm-danger" hidden>
+      <div class="modal-section-label" style="color:var(--danger);border-color:var(--danger-lt);">Danger zone</div>
+      <button class="btn btn-danger btn-sm" onclick="deleteFinFromModal()">Delete Item</button>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeFinModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveFinItem()">Save Item</button>
     </div>
   </div>
 </div>
@@ -562,7 +694,7 @@ select option { background: var(--bg-card); }
 
     <div class="modal-section-label">Reservations</div>
     <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
-      Click <strong>+ Add Reservation</strong> at the bottom of a year tab to add a booking you have made. For week reservation, no points info should be added. For points reservation, enter points per property bucket in the points columns - these automatically deduct from each property's "Points to Use" and update the year's remaining total in real time.
+      Click <strong>+ Add Reservation</strong> to open the reservation form and enter a booking you have made. Reservations are listed in check-in date order. Click <strong>Edit</strong> on any reservation to change it; the Delete Reservation button is at the bottom of that form. For week reservation, no points info should be added. For points reservation (Booked Via: MVC Points), enter points per property bucket in the Points Allocation section - these automatically deduct from each property's "Points to Use" and update the year's remaining total. The Total Points field shows the total as you type.
     </p>
     <p style="font-size:.85rem;color:var(--fg-sub);line-height:1.6;margin-bottom:8px;">
       <strong>61-Days Ahead</strong> — the date 61 days before check-in. Use this as a reminder of the last day to cancel without penalty if needed.
@@ -867,6 +999,7 @@ function saveAll() {
 //  Render
 // ════════════════════════════════════════════════════════════════
 function render() {
+  sortAllReservations();
   syncAllFinances();
   const container = document.getElementById('panels-container');
   const tabsEl = document.getElementById('year-tabs');
@@ -1190,7 +1323,7 @@ function buildYearPanel(y) {
     <div class="card">
       <div ${sectionHeadAttrs(yr, 'reservations')} style="padding:12px 16px 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
         ${sectionTitle(yr, 'reservations', 'Reservations / Activity')}
-        <button class="btn btn-primary btn-sm" onclick="addReservation(${yr})">+ Add Reservation</button>
+        <button class="btn btn-primary btn-sm" onclick="openResModal(${yr}, null)">+ Add Reservation</button>
       </div>
       <div ${sectionBodyAttrs(yr, 'reservations')}>
         <div class="res-table-wrap" style="margin-top:8px;">
@@ -1403,33 +1536,33 @@ function buildResHeaders(yearProps, y) {
   </tr></thead>`;
 }
 
+// Display-only reservation row. All editing happens in the Reservation Modal.
 function buildResRow(r, i, yearProps, yr, y) {
   const adj = getYearAdjCols(y);
   const ptsCols = yearProps.map(rp => {
     const key = rp.prop.abbr.toLowerCase();
     const val = r.pts && r.pts[key] ? r.pts[key] : 0;
-    return `<td class="pts-col"><input type="number" min="0" value="${val||''}" placeholder="" data-res-pts="${key}" data-yr="${yr}" data-ri="${i}" style="width:60px;" onchange="recalcTotals(${yr})"></td>`;
+    return `<td class="pts-col">${val ? fmt(val) : ''}</td>`;
   });
 
   const total = calcResTotal(r, yearProps, y);
   const sixtyDate = r.checkin ? getSixtyOneDayMark(r.checkin) : null;
   const sixtyStr = sixtyDate ? fmtDate(sixtyDate) : '';
   const sixtyCls = sixtyDate ? (sixtyDate < TODAY ? 'sixty-past' : daysDiff(sixtyDate) <= 14 ? 'sixty-soon' : 'sixty-ok') : '';
-
-  const viaOpts = ['','MVC Points','MVC Week','Bonvoy','Cash','II Exchange','Other'].map(v =>
-    `<option ${r.via===v?'selected':''}>${v}</option>`).join('');
+  const ciStr = r.checkin ? fmtDate(new Date(r.checkin + 'T00:00:00')) : '';
+  const coStr = r.checkout ? fmtDate(new Date(r.checkout + 'T00:00:00')) : '';
 
   return `<tr id="res-row-${yr}-${i}">
-    <td><button class="row-del" onclick="deleteResRow(${yr},${i})" title="Delete">×</button></td>
-    <td><input type="text" class="loc-input" value="${esc(r.loc||'')}" data-res-field="loc" data-yr="${yr}" data-ri="${i}" placeholder="Resort…" onchange="autoSaveRes(${yr})"></td>
-    <td><input type="text" class="res-input" value="${esc(r.resNum||'')}" data-res-field="resNum" data-yr="${yr}" data-ri="${i}" placeholder="Res #" onchange="autoSaveRes(${yr})"></td>
-    <td><input type="date" class="date-input" value="${r.checkin||''}" data-res-field="checkin" data-yr="${yr}" data-ri="${i}" onchange="updateSixtyDay(this);autoSaveRes(${yr})"></td>
-    <td><input type="date" class="date-input" value="${r.checkout||''}" data-res-field="checkout" data-yr="${yr}" data-ri="${i}" onchange="autoSaveRes(${yr})"></td>
-    <td class="${sixtyCls}" id="sixty-${yr}-${i}">${sixtyStr}</td>
-    <td><select class="via-input" data-res-field="via" data-yr="${yr}" data-ri="${i}" onchange="autoSaveRes(${yr})">${viaOpts}</select></td>
+    <td><button class="btn btn-ghost btn-sm" onclick="openResModal(${yr},${i})">Edit</button></td>
+    <td style="font-weight:500;">${esc(r.loc||'')}</td>
+    <td>${esc(r.resNum||'')}</td>
+    <td>${ciStr}</td>
+    <td>${coStr}</td>
+    <td class="${sixtyCls}">${sixtyStr}</td>
+    <td>${esc(r.via||'')}</td>
     ${ptsCols.join('')}
-    ${adj.showXtra   ? `<td class="pts-col"><input type="number" min="0" value="${(r.pts&&r.pts.xtra)||''}" placeholder="" data-res-pts="xtra" data-yr="${yr}" data-ri="${i}" style="width:60px;" onchange="recalcTotals(${yr})"></td>` : ''}
-    ${adj.showRentIn ? `<td class="pts-col"><input type="number" min="0" value="${(r.pts&&r.pts.rentin)||''}" placeholder="" data-res-pts="rentin" data-yr="${yr}" data-ri="${i}" style="width:60px;" onchange="recalcTotals(${yr})"></td>` : ''}
+    ${adj.showXtra   ? `<td class="pts-col">${(r.pts&&r.pts.xtra) ? fmt(r.pts.xtra) : ''}</td>` : ''}
+    ${adj.showRentIn ? `<td class="pts-col">${(r.pts&&r.pts.rentin) ? fmt(r.pts.rentin) : ''}</td>` : ''}
     <td class="pts-total-col" id="rtot-${yr}-${i}">${total > 0 ? fmt(total) : ''}</td>
   </tr>`;
 }
@@ -1589,36 +1722,240 @@ function collectInlineEdits() {
 }
 
 // ════════════════════════════════════════════════════════════════
-//  Add / delete reservations
+//  Reservation sorting (calendar order by Check-In; no date sorts last)
 // ════════════════════════════════════════════════════════════════
-function addReservation(yr) {
-  collectInlineEdits();
-  const y = appData.years.find(y => y.year === yr);
-  if (!y) return;
-  if (!y.reservations) y.reservations = [];
-  y.reservations.push({ loc:'', resNum:'', checkin:'', checkout:'', via:'', pts:{}, notes:'', status:'' });
-  const tbody = document.getElementById(`res-body-${yr}`);
-  const yearProps = resolveYearProps(y);
-  if (tbody) {
-    const i = y.reservations.length - 1;
-    tbody.insertAdjacentHTML('beforeend', buildResRow(y.reservations[i], i, yearProps, yr, y));
-  }
-  const table = document.getElementById(`res-${yr}`);
-  if (table) { const f = table.querySelector('tfoot'); if (f) f.remove(); table.insertAdjacentHTML('beforeend', buildResTotals(y, yearProps)); }
+function sortReservations(y) {
+  if (!Array.isArray(y.reservations)) return false;
+  const before = y.reservations.slice();
+  y.reservations.sort((a, b) => {
+    const ac = a.checkin || '', bc = b.checkin || '';
+    if (!ac && !bc) return 0;
+    if (!ac) return 1;
+    if (!bc) return -1;
+    return ac < bc ? -1 : ac > bc ? 1 : 0;
+  });
+  return y.reservations.some((r, i) => r !== before[i]);
 }
 
-function deleteResRow(yr, ri) {
+function sortAllReservations() {
+  let changed = false;
+  (appData.years || []).forEach(y => { if (sortReservations(y)) changed = true; });
+  if (changed) saveData();
+  return changed;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  Reservation Modal (shared by Add and Edit)
+//  mResIdx === null → Add mode; otherwise Edit mode for that index.
+// ════════════════════════════════════════════════════════════════
+let mResYear = null;
+let mResIdx = null;
+
+const RES_ERR_FIELDS = { loc: 'rm-loc', checkin: 'rm-checkin', checkout: 'rm-checkout' };
+
+// Points inputs shown for this year: one per property bucket, plus Xtra / Rent In when applicable
+function resPointKeys(y) {
+  const keys = resolveYearProps(y).map(rp => ({
+    key: rp.prop.abbr.toLowerCase(),
+    label: `${rp.prop.abbr} Pts`,
+    color: propColor(appData.properties.findIndex(p => p.id === rp.prop.id))
+  }));
+  const adj = getYearAdjCols(y);
+  if (adj.showXtra)   keys.push({ key: 'xtra',   label: 'Xtra Pts',    color: 'var(--pts-xtra)' });
+  if (adj.showRentIn) keys.push({ key: 'rentin', label: 'Rent In Pts', color: 'var(--pts-rentin)' });
+  return keys;
+}
+
+function renderResPointFields(y, r) {
+  document.getElementById('rm-points').innerHTML = resPointKeys(y).map(k => {
+    const val = r.pts && r.pts[k.key] ? r.pts[k.key] : '';
+    return `<div class="field"><label style="color:${k.color};">${esc(k.label)}</label>
+      <input type="number" min="0" step="1" inputmode="numeric" placeholder="0" value="${val}" data-rm-pts="${k.key}" oninput="updateResTotal()"></div>`;
+  }).join('');
+}
+
+// Same calculation the reservation table uses (calcResTotal), applied to what is typed
+function updateResTotal() {
+  const y = appData.years.find(y => y.year === mResYear);
+  if (!y) return;
+  const pts = {};
+  document.querySelectorAll('[data-rm-pts]').forEach(el => {
+    pts[el.dataset.rmPts] = parseInt(el.value, 10) || 0;
+  });
+  const total = calcResTotal({ pts }, resolveYearProps(y), y);
+  document.getElementById('rm-total').value = fmt(total);
+}
+
+function openResModal(yr, ri) {
   collectInlineEdits();
   const y = appData.years.find(y => y.year === yr);
   if (!y) return;
-  y.reservations.splice(ri, 1);
-  const tbody = document.getElementById(`res-body-${yr}`);
-  const yearProps = resolveYearProps(y);
-  if (tbody) tbody.innerHTML = y.reservations.map((r,i) => buildResRow(r, i, yearProps, yr, y)).join('');
-  const table = document.getElementById(`res-${yr}`);
-  if (table) { const f = table.querySelector('tfoot'); if (f) f.remove(); table.insertAdjacentHTML('beforeend', buildResTotals(y, yearProps)); }
-  refreshPortfolioTotals(yr);
+  const isEdit = ri !== null && ri !== undefined && Array.isArray(y.reservations) && !!y.reservations[ri];
+  const r = isEdit ? y.reservations[ri] : { loc: '', resNum: '', checkin: '', checkout: '', via: '', pts: {} };
+  mResYear = yr;
+  mResIdx = isEdit ? ri : null;
+
+  document.getElementById('rm-title').textContent = isEdit ? 'Edit Reservation' : 'Add Reservation';
+  document.getElementById('rm-loc').value = r.loc || '';
+  document.getElementById('rm-resnum').value = r.resNum || '';
+  document.getElementById('rm-checkin').value = r.checkin || '';
+  document.getElementById('rm-checkout').value = r.checkout || '';
+  document.getElementById('rm-via').value = r.via || '';
+  mViaPrev = r.via || '';
+  renderResPointFields(y, r);
+  applyResPointRule();
+  document.getElementById('rm-danger').hidden = !isEdit;
+  showResErrors({});
+  updateResTotal();
+  document.getElementById('res-modal').hidden = false;
+  setTimeout(() => document.getElementById('rm-loc').focus(), 100);
+}
+
+function closeResModal() {
+  document.getElementById('res-modal').hidden = true;
+  mResYear = null;
+  mResIdx = null;
+  mViaPrev = '';
+}
+
+// ── Booked Via rule: only "MVC Points" allows points entry ──
+let mViaPrev = '';
+const MVC_VIA = 'MVC Points';
+
+function isMvcVia(v) { return v === MVC_VIA; }
+
+// Sum of absolute values currently typed into the points fields
+function resPtsEntered() {
+  let t = 0;
+  document.querySelectorAll('[data-rm-pts]').forEach(el => { t += Math.abs(parseFloat(el.value) || 0); });
+  return t;
+}
+
+// Enables/disables every points field (property buckets, Xtra, Rent In) and updates the notes
+function applyResPointRule() {
+  const mvc = isMvcVia(document.getElementById('rm-via').value);
+  document.querySelectorAll('[data-rm-pts]').forEach(el => { el.disabled = !mvc; });
+  document.getElementById('rm-pts-msg').hidden = mvc;
+  document.getElementById('rm-pts-warn').hidden = mvc || resPtsEntered() === 0;
+  updateResTotal();
+}
+
+// Fires when Booked Via changes. Leaving MVC Points with points entered needs confirmation;
+// cancelling restores the previous selection and keeps the points.
+function onResViaChange(sel) {
+  const next = sel.value;
+  const prev = mViaPrev;
+  if (isMvcVia(prev) && !isMvcVia(next) && resPtsEntered() > 0) {
+    if (!confirm('Changing Booked Via from MVC Points will clear all points allocated to this reservation. Do you want to continue?')) {
+      sel.value = prev;
+      return;
+    }
+    document.querySelectorAll('[data-rm-pts]').forEach(el => { el.value = ''; });
+  }
+  mViaPrev = next;
+  applyResPointRule();
+}
+
+// Validates the form and returns { errs, data }. Blank point fields count as 0.
+function validateResForm() {
+  const errs = {};
+  const loc = document.getElementById('rm-loc').value.trim();
+  const checkin = document.getElementById('rm-checkin').value;
+  const checkout = document.getElementById('rm-checkout').value;
+  if (!loc) errs.loc = 'Location is required.';
+  if (!checkin) errs.checkin = 'Check-In Date is required.';
+  if (checkin && checkout && checkout < checkin) errs.checkout = 'Check-Out Date cannot be earlier than Check-In Date.';
+
+  const via = document.getElementById('rm-via').value;
+  const mvc = isMvcVia(via);
+  const pts = {};
+  let clearing = 0;
+  if (!mvc) {
+    // Non-MVC reservations cannot hold points: count what is being cleared, store none
+    document.querySelectorAll('[data-rm-pts]').forEach(el => { clearing += Math.abs(parseFloat(el.value) || 0); });
+  } else {
+    for (const el of document.querySelectorAll('[data-rm-pts]')) {
+      const raw = el.value.trim();
+      const key = el.dataset.rmPts;
+      if (raw === '') { pts[key] = 0; continue; }
+      if (raw.startsWith('-')) { errs.pts = 'Point values cannot be negative.'; break; }
+      if (!/^\d+$/.test(raw)) { errs.pts = 'Point values must be whole numbers.'; break; }
+      pts[key] = parseInt(raw, 10);
+    }
+    // MVC Points reservations must carry points: total entered (same calculation as Total Points) must be > 0
+    if (!errs.pts) {
+      const yy = appData.years.find(y => y.year === mResYear);
+      const entered = yy ? calcResTotal({ pts }, resolveYearProps(yy), yy) : 0;
+      if (!(entered > 0)) errs.pts = 'Total points must be greater than 0 for reservations booked via MVC Points.';
+    }
+  }
+
+  return {
+    errs,
+    clearing,
+    data: {
+      loc,
+      resNum: document.getElementById('rm-resnum').value.trim(),
+      checkin,
+      checkout,
+      via,
+      pts
+    }
+  };
+}
+
+function showResErrors(errs) {
+  Object.values(RES_ERR_FIELDS).forEach(id => document.getElementById(id).classList.remove('invalid'));
+  Object.keys(RES_ERR_FIELDS).forEach(k => {
+    if (errs[k]) document.getElementById(RES_ERR_FIELDS[k]).classList.add('invalid');
+  });
+  const msgs = [errs.loc, errs.checkin, errs.checkout, errs.pts].filter(Boolean);
+  const box = document.getElementById('rm-val-msg');
+  box.innerHTML = msgs.map(m => `<div>${esc(m)}</div>`).join('');
+  box.classList.toggle('show', msgs.length > 0);
+}
+
+// Save Reservation: add a new record or update the existing one, then re-sort and refresh everything
+function saveReservation() {
+  const yr = mResYear;
+  const y = appData.years.find(y => y.year === yr);
+  if (!y) return;
+  const { errs, clearing, data } = validateResForm();
+  showResErrors(errs);
+  if (Object.keys(errs).length) return;
+
+  if (!isMvcVia(data.via) && clearing > 0) {
+    const n = Math.round(clearing);
+    if (!confirm(`This reservation is not booked via MVC Points, so its ${n} allocated point${n === 1 ? '' : 's'} will be cleared when you save. Continue?`)) return;
+  }
+
+  if (!Array.isArray(y.reservations)) y.reservations = [];
+  const isAdd = mResIdx === null;
+  if (isAdd) {
+    y.reservations.push({ ...data, notes: '', status: '' });
+  } else {
+    const existing = y.reservations[mResIdx];
+    if (!existing) return;
+    const pts = isMvcVia(data.via) ? { ...(existing.pts || {}), ...data.pts } : {};
+    y.reservations[mResIdx] = { ...existing, ...data, pts };
+  }
+  sortReservations(y);
+  closeResModal();
   saveData();
+  render();
+  showToast(isAdd ? 'Reservation added' : 'Reservation updated');
+}
+
+// Delete lives only in the Edit modal's Danger Zone, and only after confirmation
+function deleteReservationFromModal() {
+  if (mResIdx === null) return;
+  if (!confirm('Delete this reservation? This action cannot be undone.')) return;
+  const y = appData.years.find(y => y.year === mResYear);
+  if (y && Array.isArray(y.reservations)) y.reservations.splice(mResIdx, 1);
+  closeResModal();
+  saveData();
+  render();
+  showToast('Reservation deleted');
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -2223,20 +2560,20 @@ function buildFinanceSection(y) {
     <div class="card">
       <div ${sectionHeadAttrs(yr, 'finances')} style="padding:12px 16px 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
         ${sectionTitle(yr, 'finances', 'Finances')}
-        <button class="btn btn-primary btn-sm" onclick="addFinanceItem(${yr})">+ Add Expense/Income</button>
+        <button class="btn btn-primary btn-sm" onclick="openFinModal(${yr}, null)">+ Add Expense/Income</button>
       </div>
       <div ${sectionBodyAttrs(yr, 'finances')}>
         <p style="font-size:.8rem;color:var(--fg-sub);padding:8px 16px 0;line-height:1.5;">Maintenance fee invoices are typically released during October or November for the upcoming year.</p>
         <div class="res-table-wrap" style="margin-top:8px;">
           <table class="res-table" id="fin-${yr}" style="min-width:760px;">
             <thead><tr>
+              <th></th>
               <th>Type</th>
               <th style="min-width:150px;">Item</th>
               <th class="pts-col">$</th>
               <th>Due Date</th>
               <th style="min-width:160px;">Notes</th>
               <th style="text-align:center;">Paid?</th>
-              <th></th>
             </tr></thead>
             <tbody id="fin-body-${yr}">${buildFinRows(y)}</tbody>
             <tfoot id="fin-totals-${yr}">${buildFinTotals(y)}</tfoot>
@@ -2254,29 +2591,23 @@ function buildFinRows(y) {
   return items.map(f => buildFinRow(f, y.year)).join('');
 }
 
+// Display-only row. Every item (manual or system-generated) opens the same Finance Modal.
 function buildFinRow(f, yr) {
-  const auto = f.sourceType !== 'manual';
   const isExp = f.type !== 'income';
   const badge = `<span class="fin-type ${isExp ? 'fin-type-expense' : 'fin-type-income'}">${isExp ? 'Expense' : 'Income'}</span>`;
-  const typeCell = auto
-    ? badge
-    : `<div class="fin-type-cell">${badge}<select class="fin-type-select" onchange="updateFinField(${yr},'${f.id}','type',this.value)">
-         <option value="expense" ${isExp ? 'selected' : ''}>Expense</option>
-         <option value="income" ${!isExp ? 'selected' : ''}>Income</option>
-       </select></div>`;
-  const nameCell = auto
-    ? `<span style="font-weight:500;">${esc(f.name)}</span>`
-    : `<input type="text" class="fin-name-input" value="${esc(f.name)}" placeholder="Name…" onchange="updateFinField(${yr},'${f.id}','name',this.value)">`;
-  const amt = f.amount == null ? '' : Number(f.amount).toFixed(2);
-  const delCell = auto ? '' : `<button class="row-del" onclick="deleteFinanceItem(${yr},'${f.id}')" title="Delete">×</button>`;
+  const amt = (f.amount == null || f.amount === '') ? '' : fmtMoney(f.amount);
+  const dateStr = f.dueDate ? fmtDate(new Date(f.dueDate + 'T00:00:00')) : '';
+  const paid = f.paid
+    ? `<span style="color:var(--good);font-weight:600;">✓ Paid</span>`
+    : `<span style="color:var(--fg-muted);">Unpaid</span>`;
   return `<tr>
-    <td>${typeCell}</td>
-    <td>${nameCell}</td>
-    <td class="pts-col"><span style="display:inline-flex;align-items:center;gap:3px;"><span style="color:var(--fg-sub);font-weight:500;">$</span><input type="number" min="0" step="0.01" class="fin-amt-input" value="${amt}" placeholder="0.00" oninput="updateFinField(${yr},'${f.id}','amount',this.value)"></span></td>
-    <td><input type="date" class="fin-date-input" value="${esc(f.dueDate || '')}" onchange="updateFinField(${yr},'${f.id}','dueDate',this.value)"></td>
-    <td><input type="text" class="notes-input" value="${esc(f.notes || '')}" placeholder="Notes…" onchange="updateFinField(${yr},'${f.id}','notes',this.value)"></td>
-    <td style="text-align:center;"><button class="fin-paid ${f.paid ? 'on' : ''}" onclick="toggleFinPaid(${yr},'${f.id}')" title="${f.paid ? 'Paid' : 'Mark as paid'}" aria-pressed="${f.paid ? 'true' : 'false'}">${f.paid ? '✓' : ''}</button></td>
-    <td>${delCell}</td>
+    <td style="white-space:nowrap;"><button class="btn btn-ghost btn-sm" onclick="openFinModal(${yr}, '${f.id}')">Edit</button></td>
+    <td>${badge}</td>
+    <td style="font-weight:500;">${esc(f.name)}</td>
+    <td class="pts-col">${amt}</td>
+    <td>${dateStr}</td>
+    <td style="color:var(--fg-sub);">${esc(f.notes || '')}</td>
+    <td style="text-align:center;white-space:nowrap;">${paid}</td>
   </tr>`;
 }
 
@@ -2298,61 +2629,135 @@ function refreshFinanceSection(yr) {
   if (foot) foot.innerHTML = buildFinTotals(y);
 }
 
-function refreshFinanceTotals(yr) {
-  const y = appData.years.find(y => y.year === yr);
-  if (!y) return;
-  const foot = document.getElementById(`fin-totals-${yr}`);
-  if (foot) foot.innerHTML = buildFinTotals(y);
-}
+// ════════════════════════════════════════════════════════════════
+//  Finance Modal (shared by Add and Edit, manual and system-generated)
+//  mFinId === null → Add mode; otherwise Edit mode for that item.
+//  System-generated items: Type and Name locked; Delete hidden.
+// ════════════════════════════════════════════════════════════════
+let mFinYear = null;
+let mFinId = null;
 
-function updateFinField(yr, finId, field, value) {
-  const y = appData.years.find(y => y.year === yr);
-  const f = y && (y.finances || []).find(x => x.id === finId);
-  if (!f) return;
-  if (f.sourceType !== 'manual' && (field === 'type' || field === 'name')) return;
-  if (field === 'amount') {
-    const n = parseFloat(value);
-    f.amount = (value === '' || isNaN(n)) ? null : n;
-    saveData();
-    refreshFinanceTotals(yr);
-    return;
-  }
-  if (field === 'type') {
-    f.type = value === 'income' ? 'income' : 'expense';
-    saveData();
-    refreshFinanceSection(yr);
-    return;
-  }
-  f[field] = value;
-  saveData();
-}
+const FIN_ERR_FIELDS = { type: 'fm-type', name: 'fm-name', amount: 'fm-amount' };
 
-function toggleFinPaid(yr, finId) {
-  const y = appData.years.find(y => y.year === yr);
-  const f = y && (y.finances || []).find(x => x.id === finId);
-  if (!f) return;
-  f.paid = !f.paid;
-  saveData();
-  refreshFinanceSection(yr);
-}
-
-function addFinanceItem(yr) {
+function openFinModal(yr, finId) {
+  collectInlineEdits();
   const y = appData.years.find(y => y.year === yr);
   if (!y) return;
   if (!Array.isArray(y.finances)) y.finances = [];
-  y.finances.push({ id: uid(), sourceType: 'manual', linkedPropertyId: null, type: 'expense', name: '', amount: null, dueDate: '', notes: '', paid: false });
-  saveData();
-  refreshFinanceSection(yr);
-  const inp = document.querySelector(`#fin-body-${yr} tr:last-child .fin-name-input`);
-  if (inp) inp.focus();
+  const f = finId ? y.finances.find(x => x.id === finId) : null;
+  const isEdit = !!f;
+  const isAuto = isEdit && f.sourceType !== 'manual';
+  mFinYear = yr;
+  mFinId = isEdit ? f.id : null;
+
+  document.getElementById('fm-title').textContent = isEdit ? 'Edit Expense / Income' : 'Add Expense / Income';
+  const typeEl = document.getElementById('fm-type');
+  typeEl.value = isEdit ? (f.type === 'income' ? 'income' : 'expense') : '';
+  typeEl.disabled = isAuto;
+  const nameEl = document.getElementById('fm-name');
+  nameEl.value = isEdit ? (f.name || '') : '';
+  nameEl.readOnly = isAuto;
+  nameEl.classList.toggle('locked', isAuto);
+  document.getElementById('fm-amount').value = (isEdit && f.amount != null && f.amount !== '') ? Number(f.amount).toFixed(2) : '';
+  document.getElementById('fm-due').value = isEdit ? (f.dueDate || '') : '';
+  document.getElementById('fm-notes').value = isEdit ? (f.notes || '') : '';
+  document.getElementById('fm-paid').checked = isEdit ? !!f.paid : false;
+  document.getElementById('fm-auto-note').hidden = !isAuto;
+  document.getElementById('fm-danger').hidden = !isEdit || isAuto;
+  showFinErrors({});
+  document.getElementById('fin-modal').hidden = false;
+  setTimeout(() => document.getElementById(isAuto ? 'fm-amount' : 'fm-name').focus(), 100);
 }
 
-function deleteFinanceItem(yr, finId) {
+function closeFinModal() {
+  document.getElementById('fin-modal').hidden = true;
+  mFinYear = null;
+  mFinId = null;
+}
+
+// Returns { errs, data }. Type and Name are only used for manual items.
+function validateFinForm() {
+  const errs = {};
+  const type = document.getElementById('fm-type').value;
+  const name = document.getElementById('fm-name').value.trim();
+  const raw = document.getElementById('fm-amount').value.trim();
+  if (!type) errs.type = 'Type is required.';
+  if (!name) errs.name = 'Name is required.';
+  if (raw === '') errs.amount = 'Amount is required.';
+  else if (isNaN(Number(raw))) errs.amount = 'Amount must be a valid number.';
+  else if (Number(raw) < 0) errs.amount = 'Amount must be greater than or equal to zero.';
+
+  return {
+    errs,
+    data: {
+      type: type === 'income' ? 'income' : 'expense',
+      name,
+      amount: (raw === '' || isNaN(Number(raw))) ? null : Number(raw),
+      dueDate: document.getElementById('fm-due').value,
+      notes: document.getElementById('fm-notes').value,
+      paid: document.getElementById('fm-paid').checked
+    }
+  };
+}
+
+function showFinErrors(errs) {
+  Object.values(FIN_ERR_FIELDS).forEach(id => document.getElementById(id).classList.remove('invalid'));
+  Object.keys(FIN_ERR_FIELDS).forEach(k => {
+    if (errs[k]) document.getElementById(FIN_ERR_FIELDS[k]).classList.add('invalid');
+  });
+  const msgs = [errs.type, errs.name, errs.amount].filter(Boolean);
+  const box = document.getElementById('fm-val-msg');
+  box.innerHTML = msgs.map(m => `<div>${esc(m)}</div>`).join('');
+  box.classList.toggle('show', msgs.length > 0);
+}
+
+// Save Item: create a manual item, or update an existing one (never a duplicate)
+function saveFinItem() {
+  const yr = mFinYear;
   const y = appData.years.find(y => y.year === yr);
   if (!y) return;
-  y.finances = (y.finances || []).filter(f => !(f.id === finId && f.sourceType === 'manual'));
+  if (!Array.isArray(y.finances)) y.finances = [];
+  const { errs, data } = validateFinForm();
+  showFinErrors(errs);
+  if (Object.keys(errs).length) return;
+
+  const isAdd = mFinId === null;
+  if (isAdd) {
+    y.finances.push({
+      id: uid(), sourceType: 'manual', linkedPropertyId: null,
+      type: data.type, name: data.name, amount: data.amount,
+      dueDate: data.dueDate, notes: data.notes, paid: data.paid
+    });
+  } else {
+    const f = y.finances.find(x => x.id === mFinId);
+    if (!f) return;
+    f.amount = data.amount;
+    f.dueDate = data.dueDate;
+    f.notes = data.notes;
+    f.paid = data.paid;
+    if (f.sourceType === 'manual') {
+      f.type = data.type;
+      f.name = data.name;
+    }
+  }
+  closeFinModal();
   saveData();
-  refreshFinanceSection(yr);
+  render();
+  showToast(isAdd ? 'Item added' : 'Item updated');
+}
+
+// Delete Item exists only in Edit mode for manual items, after confirmation
+function deleteFinFromModal() {
+  if (mFinId === null) return;
+  const y = appData.years.find(y => y.year === mFinYear);
+  const f = y && (y.finances || []).find(x => x.id === mFinId);
+  if (!f || f.sourceType !== 'manual') return;
+  if (!confirm('Delete this finance item? This action cannot be undone.')) return;
+  y.finances = y.finances.filter(x => x.id !== mFinId);
+  closeFinModal();
+  saveData();
+  render();
+  showToast('Finance item deleted');
 }
 
 function uid() { return Math.random().toString(36).slice(2,10) + Date.now().toString(36); }

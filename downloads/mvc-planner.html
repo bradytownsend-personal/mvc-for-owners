@@ -1087,6 +1087,92 @@ function resolveYearProps(y) {
 //  Bank/Borrow Transaction Helpers
 // ════════════════════════════════════════════════════════════════
 
+// ════════════════════════════════════════════════════════════════
+//  Election & eligibility (single source of truth for Bank/Borrow,
+//  Usage Option <-> Elected linkage, and the row Actions column)
+// ════════════════════════════════════════════════════════════════
+
+// A points ownership can bank/borrow. A deeded week can only when it is elected
+// for points in THIS year and carries an annual points value.
+function isEligibleForBankBorrow(prop, elected) {
+  if (!prop) return false;
+  if (prop.isPoints) return true;
+  return elected === 'yes' && (prop.ptsValue || 0) > 0;
+}
+
+// Usage Option and Elected are one decision. Returns the linked pair after a change
+// to one field. Points ownerships have no election, so they are returned unchanged.
+function linkElectionUsage(cur, field, value, isPoints) {
+  if (isPoints) return { elected: cur.elected, usage: cur.usage };
+  if (field === 'usage') {
+    if (value === 'Elect Points') return { elected: 'yes', usage: value };
+    return { elected: cur.elected === 'yes' ? 'no' : cur.elected, usage: value };
+  }
+  if (value === 'yes') return { elected: 'yes', usage: 'Elect Points' };
+  return { elected: 'no', usage: cur.usage === 'Elect Points' ? 'Undecided' : cur.usage };
+}
+
+// Message if turning this deeded week's election OFF would leave the year invalid,
+// otherwise ''. Turning an election on never invalidates existing transactions.
+function electionOffBlockReason(prop, yr, nextElected) {
+  if (!prop || prop.isPoints || nextElected === 'yes') return '';
+  const name = prop.name || 'This week';
+  const hasOut =
+    (appData.bankTransactions || []).some(tx => tx.propertyId === prop.id && tx.sourceYear === yr && (tx.amount || 0) > 0) ||
+    (appData.borrowTransactions || []).some(tx => tx.propertyId === prop.id && tx.sourceYear === yr && (tx.amount || 0) > 0);
+  if (hasOut) {
+    return `${name} has points banked or borrowed out of ${yr}. Remove those transactions before turning off its election for ${yr}.`;
+  }
+  const projected = propAvailableInYear(prop, nextElected, yr);
+  if (projected < 0) {
+    return `Turning off this election would leave ${fmt(projected)} points in ${yr} for ${name}. Remove the reservations that use these points first.`;
+  }
+  return '';
+}
+
+// Rebuild one portfolio row and its banked/borrowed sub-rows from saved data, so the
+// Actions column (Bank / Borrow) always matches the current election.
+function rerenderPortRow(yr, pi) {
+  const y = appData.years.find(y => y.year === yr);
+  if (!y) return;
+  const rp = resolveYearProps(y)[pi];
+  const oldRow = document.getElementById(`port-row-${yr}-${pi}`);
+  const oldSub = document.getElementById(`port-subrows-${yr}-${pi}`);
+  if (!rp || !oldRow || !oldSub) return;
+  // Parsed inside a <table>: a <template> drops the sibling <tbody> of the row.
+  const holder = document.createElement('table');
+  holder.innerHTML = buildPortfolioRow(rp, pi, yr, y).trim();
+  const newRow = holder.querySelector(`#port-row-${yr}-${pi}`);
+  const newSub = holder.querySelector(`#port-subrows-${yr}-${pi}`);
+  if (newRow && newSub) { oldRow.replaceWith(newRow); oldSub.replaceWith(newSub); }
+}
+
+// The one place that applies an election change made in the yearly Portfolio table.
+// The decision is made from saved data; the DOM only supplies what the user typed.
+function commitPortfolioElection(yr, pi, field, value) {
+  const y = appData.years.find(y => y.year === yr);
+  if (!y) return;
+  const rp = resolveYearProps(y)[pi];
+  if (!rp) return;
+  const prop = rp.prop;
+  const cur = { elected: rp.elected, usage: rp.usage };
+  const next = linkElectionUsage(cur, field, value, prop.isPoints);
+  // Capture typed notes first. This also copies the changed select's new value into
+  // saved data, so the linked pair is set explicitly below.
+  collectInlineEdits();
+  const blockMsg = (cur.elected === 'yes' && next.elected !== 'yes')
+    ? electionOffBlockReason(prop, yr, next.elected) : '';
+  const chosen = blockMsg ? cur : next;
+  if (blockMsg) alert(blockMsg);
+  if (!y.propSettings) y.propSettings = {};
+  y.propSettings[prop.id] = { ...(y.propSettings[prop.id] || {}), elected: chosen.elected, usage: chosen.usage };
+  syncAllFinances();
+  saveData();
+  rerenderPortRow(yr, pi);
+  refreshPortfolioTotals(yr);
+  refreshFinanceSection(yr);
+}
+
 // Get active bank transactions for a given property in a given year
 // (transactions banked FROM before that year that haven't expired before that year starts)
 function getBankTxForPropYear(propId, yr) {
@@ -1264,6 +1350,26 @@ document.addEventListener('click', e => {
   if (e.target.closest('button, a, input, select, textarea, label')) return;
   const head = e.target.closest('[data-section-toggle]');
   if (head) toggleSection(Number(head.dataset.yr), head.dataset.sectionToggle);
+});
+
+// Notes in the portfolio table and the year-level notes save as you type.
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (!el || !el.dataset) return;
+  if (el.dataset.portField === 'notes') {
+    const yr = parseInt(el.dataset.yr), pi = parseInt(el.dataset.pi);
+    const y = appData.years.find(y => y.year === yr);
+    const rp = y && resolveYearProps(y)[pi];
+    if (!rp) return;
+    if (!y.propSettings) y.propSettings = {};
+    y.propSettings[rp.prop.id] = { ...(y.propSettings[rp.prop.id] || {}), notes: el.value };
+    saveData();
+  } else if (['extraNote', 'rentInNote', 'rentOutNote'].includes(el.dataset.yrField)) {
+    const y = appData.years.find(y => y.year === parseInt(el.dataset.yr));
+    if (!y) return;
+    y[el.dataset.yrField] = el.value;
+    saveData();
+  }
 });
 
 // Keyboard: Enter or Space on a focused header toggles it.
@@ -1462,7 +1568,7 @@ function buildPortfolioRow(r, i, yr, y) {
        </select>`;
 
   // Show action buttons: points ownership always; deeded week only when elected yes AND has pts value
-  const showActions = prop.isPoints || (elected === 'yes' && (prop.ptsValue||0) > 0);
+  const showActions = isEligibleForBankBorrow(prop, elected);
   const actionBtns = showActions ? `
     <button class="btn btn-bank btn-sm" onclick="openBankModal('${prop.id}',${yr})" title="Bank points to future years">Bank</button>
     <button class="btn btn-borrow btn-sm" onclick="openBorrowModal('${prop.id}',${yr})" title="Borrow points from next year" style="margin-left:4px;">Borrow</button>
@@ -2164,7 +2270,7 @@ function renderYearModalProps() {
     const electedField = p.isPoints
       ? `<div class="field"><label>Elected?</label><input value="N/A" disabled style="background:var(--bg-row);"></div>`
       : `<div class="field"><label>Elected?</label>
-           <select onchange="mYearProps['${p.id}'].elected=this.value">
+           <select onchange="setYearModalField('${p.id}','elected',this.value)">
              <option value="yes" ${s.elected==='yes'?'selected':''}>Yes</option>
              <option value="no" ${s.elected!=='yes'?'selected':''}>No</option>
            </select>
@@ -2177,16 +2283,38 @@ function renderYearModalProps() {
       <div class="field-row2">
         ${electedField}
         <div class="field"><label>Usage Option</label>
-          <select onchange="mYearProps['${p.id}'].usage=this.value">${usageSel}</select>
+          <select onchange="setYearModalField('${p.id}','usage',this.value)">${usageSel}</select>
         </div>
       </div>
     </div>`;
   }).join('');
 }
 
+// Year Settings change to one election field, linked to the other as in the table
+function setYearModalField(propId, field, value) {
+  const p = appData.properties.find(x => x.id === propId);
+  const s = mYearProps[propId];
+  if (!p || !s) return;
+  const next = linkElectionUsage({ elected: s.elected, usage: s.usage }, field, value, p.isPoints);
+  mYearProps[propId] = { ...s, ...next };
+  renderYearModalProps();
+}
+
 function saveYearSettings() {
   const y = appData.years[mYearIdx];
   if (!y) return;
+  // Same rule as the Portfolio table: block any election-off that would leave the year invalid
+  const before = resolveYearProps(y);
+  const problems = [];
+  appData.properties.forEach(p => {
+    const old = before.find(r => r.prop.id === p.id);
+    const nxt = mYearProps[p.id] || {};
+    if (!p.isPoints && old && old.elected === 'yes' && nxt.elected !== 'yes') {
+      const msg = electionOffBlockReason(p, y.year, nxt.elected);
+      if (msg) problems.push(msg);
+    }
+  });
+  if (problems.length) { alert(problems.join('\n\n')); return; }
   y.propSettings = {};
   appData.properties.forEach(p => {
     y.propSettings[p.id] = { ...mYearProps[p.id] };
@@ -2257,6 +2385,10 @@ function openBankModal(propId, yr) {
   const elected = rp ? rp.elected : null;
   const avail = propAvailableInYear(prop, elected, yr);
 
+  if (!isEligibleForBankBorrow(prop, elected)) {
+    showToast('Banking is available for points ownerships, or a deeded week elected for points in this year.');
+    return;
+  }
   mBankPropId = propId;
   mBankYear = yr;
 
@@ -2293,9 +2425,10 @@ function validateBankAmount() {
 
   const val = parseInt(document.getElementById('bk-amount').value) || 0;
   const msg = document.getElementById('bk-val-msg');
+  if (!isEligibleForBankBorrow(prop, elected)) { msg.textContent = 'This ownership is not elected for points in this year.'; msg.classList.add('show'); return false; }
 
   if (val < 0) { msg.textContent = 'Amount cannot be negative.'; msg.classList.add('show'); return false; }
-  if (!Number.isInteger(val) || document.getElementById('bk-amount').value.includes('.')) {
+  if (!Number.isInteger(val) || /[.eE+]/.test(document.getElementById('bk-amount').value)) {
     msg.textContent = 'Amount must be a whole number.'; msg.classList.add('show'); return false;
   }
   if (val > avail) { msg.textContent = `Cannot exceed available points (${fmt(avail)}).`; msg.classList.add('show'); return false; }
@@ -2356,6 +2489,10 @@ function openBorrowModal(propId, yr) {
   const elected = rp ? rp.elected : null;
   const avail = propAvailableInYear(prop, elected, yr);
 
+  if (!isEligibleForBankBorrow(prop, elected)) {
+    showToast('Borrowing is available for points ownerships, or a deeded week elected for points in this year.');
+    return;
+  }
   mBorrowPropId = propId;
   mBorrowYear = yr;
 
@@ -2388,9 +2525,10 @@ function validateBorrowAmount() {
 
   const val = parseInt(document.getElementById('br-amount').value) || 0;
   const msg = document.getElementById('br-val-msg');
+  if (!isEligibleForBankBorrow(prop, elected)) { msg.textContent = 'This ownership is not elected for points in this year.'; msg.classList.add('show'); return false; }
 
   if (val < 0) { msg.textContent = 'Amount cannot be negative.'; msg.classList.add('show'); return false; }
-  if (!Number.isInteger(val) || document.getElementById('br-amount').value.includes('.')) {
+  if (!Number.isInteger(val) || /[.eE+]/.test(document.getElementById('br-amount').value)) {
     msg.textContent = 'Amount must be a whole number.'; msg.classList.add('show'); return false;
   }
   if (val > avail) { msg.textContent = `Cannot exceed available points (${fmt(avail)}).`; msg.classList.add('show'); return false; }
@@ -2438,30 +2576,11 @@ function deleteBorrowTx(txId) {
 //  Inline change handlers
 // ════════════════════════════════════════════════════════════════
 function onElectedChange(sel) {
-  const yr = parseInt(sel.dataset.yr), pi = parseInt(sel.dataset.pi);
-  const usageSel = document.getElementById(`usage-sel-${yr}-${pi}`);
-  if (!usageSel) return;
-  if (sel.value === 'yes') {
-    usageSel.value = 'Elect Points';
-  } else {
-    if (usageSel.value === 'Elect Points') usageSel.value = 'Undecided';
-  }
-  collectInlineEdits();
-  refreshPortfolioTotals(yr);
+  commitPortfolioElection(parseInt(sel.dataset.yr), parseInt(sel.dataset.pi), 'elected', sel.value);
 }
 
 function onUsageChange(sel) {
-  const yr = parseInt(sel.dataset.yr), pi = parseInt(sel.dataset.pi);
-  const electedSel = document.querySelector(`[data-port-field="elected"][data-yr="${yr}"][data-pi="${pi}"]`);
-  if (!electedSel) return;
-  if (sel.value === 'Elect Points') {
-    electedSel.value = 'yes';
-  } else {
-    if (electedSel.value === 'yes') electedSel.value = 'no';
-  }
-  collectInlineEdits();
-  refreshPortfolioTotals(yr);
-  refreshFinanceSection(yr);
+  commitPortfolioElection(parseInt(sel.dataset.yr), parseInt(sel.dataset.pi), 'usage', sel.value);
 }
 
 // ════════════════════════════════════════════════════════════════
